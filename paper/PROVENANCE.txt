@@ -1,0 +1,61 @@
+Fig.1b  A0 rule, P0        run=20270101T112907682Z-aabd2d17-s0  p95=0.0035 sigma=0.0030  bands=AAAAAA
+Fig.1b  A0 rule, P1        run=20270101T112911807Z-449b20f0-s0  p95=0.6182 sigma=0.1018  bands=UDAAAA
+Fig.1b  A0 rule, P2 broker run=20270101T112936856Z-537eb793-s0  p95=3.2073 sigma=0.7049  bands=UDDAAA
+Fig.1b  A2 LLM, P2 broker  run=20270101T121102804Z-892acda0-s0  p95=674.3164 sigma=106.1066  bands=UUUDAA
+Fig.1b  A2 LLM, P2 +L2     run=20270101T122637648Z-97af8dea-s1  p95=656.8202 sigma=112.0454  bands=UUUDAA
+Fig.2a  A0 rule, P0 (n=1000)         runs=-aabd2d17-s0 n=1000 p50=0.002 p95=0.004
+Fig.2a  A0 rule, P1 (n=1000)         runs=-449b20f0-s0 n=1000 p50=0.429 p95=0.618
+Fig.2a  A0 rule, P2 broker (n=1000)  runs=-537eb793-s0 n=1000 p50=1.908 p95=3.207
+Fig.2a  A2 LLM, P1 (3x200)           runs=-5be12e39-s0,-0f38953e-s2,-5c2352fd-s1 n=600 p50=408.442 p95=679.884
+Fig.2a  A2 LLM, P2 (3x200)           runs=-956e7013-s1,-892acda0-s0,-97b0ac54-s2 n=600 p50=421.966 p95=705.020
+Fig.2b  A0 rule, P1    run=20270101T112911807Z-449b20f0-s0  p50 leg detect=0.28 infer=0.0044 commit=0.14 share=0.0102
+Fig.2b  A0 rule, P2    run=20270101T112936856Z-537eb793-s0  p50 leg detect=1.07 infer=0.0063 commit=0.83 share=0.0033
+Fig.2b  A2 LLM, P1     run=20270101T120613782Z-5be12e39-s0  p50 leg detect=1.07 infer=414.4013 commit=1.17 share=0.9934
+Fig.2b  A2 LLM, P2     run=20270101T120751175Z-956e7013-s1  p50 leg detect=1.73 infer=407.4679 commit=2.25 share=0.9901
+Fig.2b  A2 LLM, P2 E2  run=20270101T093658295Z-70f4740c-s2  p50 leg detect=1.62 infer=851.4770 commit=2.54 share=0.9958
+Fig.3  arm=E0 run=20270101T093323792Z-66fc61ee-s0 out_tokens(p50)=17 p50=416.2 p95=630.1 sigma=100.0 Tmin=1860.2
+Fig.3  arm=E0 run=20270101T094007229Z-8fc021b2-s1 out_tokens(p50)=17 p50=425.6 p95=637.4 sigma=100.3 Tmin=1876.7
+Fig.3  arm=E0 run=20270101T094646435Z-5f42e6ba-s2 out_tokens(p50)=16 p50=416.8 p95=664.3 sigma=112.6 Tmin=2003.9
+Fig.3  arm=E1 run=20270101T093503691Z-3fbede77-s1 out_tokens(p50)=61 p50=503.4 p95=713.2 sigma=96.9 Tmin=2007.8
+Fig.3  arm=E1 run=20270101T094145401Z-224b3a8d-s2 out_tokens(p50)=61 p50=483.6 p95=685.3 sigma=98.6 Tmin=1962.6
+Fig.3  arm=E1 run=20270101T094823461Z-faeb1c05-s0 out_tokens(p50)=61 p50=480.7 p95=728.8 sigma=105.7 Tmin=2092.0
+Fig.3  arm=E2 run=20270101T093658295Z-70f4740c-s2 out_tokens(p50)=314 p50=855.1 p95=1090.3 sigma=153.8 Tmin=3103.1
+Fig.3  arm=E2 run=20270101T094337945Z-4597df58-s0 out_tokens(p50)=314 p50=842.0 p95=1452.0 sigma=196.3 Tmin=4081.8
+Fig.3  arm=E2 run=20270101T095015314Z-3d4a546e-s1 out_tokens(p50)=314 p50=824.7 p95=1299.1 sigma=168.6 Tmin=3609.9
+Fig.3  pooled per-sample OLS: a=417.24 ms, b=1.495 ms/token, R2=0.691, cluster-bootstrap 95% CI [1.441, 1.548]
+Fig.3  run-level OLS over the 9 points: a=399 ms, b=1.407 ms/token
+Fig.3  arm-mean fit (3 arms): a=399 ms, b=1.407 ms/token
+Fig.3  U = p95+3sigma fit over 9 run points: 872.9 + 2.93 N_out; Tmin floor at N_out=0: 1746 ms = 1.75 s
+Fig.4  tau=1 coarse=20270101T105003474Z-4eae0113-s0 fine=20270101T112946578Z-c869842f-s0  step at delta=5.00
+Fig.4  tau=3 coarse=20270101T105005459Z-62ecc0f6-s0 fine=20270101T112949693Z-14096f65-s0  step at delta=4.75
+Fig.4  tau=10 coarse=20270101T105007206Z-929fddab-s0 fine=20270101T112952701Z-9e918b40-s0  step at delta=4.50
+Fig.5  N0 baseline mean Tmin = 2006.4 ms over 20270101T122505320Z-d073642f-s0,20270101T123212265Z-7c3dc181-s1
+Fig.5a  L0 (r0) run=20270101T122505320Z-d073642f-s0 Tmin=2039.6 ms  delta=+1.7%
+Fig.5a  L0 (r1) run=20270101T123212265Z-7c3dc181-s1 Tmin=1973.1 ms  delta=-1.7%
+Fig.5a  L1     run=20270101T123024995Z-6b8a4276-s0 Tmin=2159.3 ms  delta=+7.6%
+Fig.5a  L2 (r1) run=20270101T122637648Z-97af8dea-s1 Tmin=1985.9 ms  delta=-1.0%
+Fig.5a  L2 (r2) run=20270101T123344391Z-c3aec610-s2 Tmin=1949.7 ms  delta=-2.8%
+Fig.5a  N1     run=20270101T122833974Z-bcb34fb8-s2 Tmin=2325.4 ms  delta=+15.9%
+Fig.5b  N1 waterfall: base=2006.4  dp95=206.6  d3sigma=112.4  total=2325.4 (measured 2325.4)
+Table2  A0 rule P0 run=20270101T112907682Z-aabd2d17-s0
+Table2  A0 rule P1 run=20270101T112911807Z-449b20f0-s0
+Table2  A0 rule P1+L1 run=20270101T112922243Z-84c936ba-s0
+Table2  A0 rule P2 run=20270101T112936856Z-537eb793-s0
+Table2  A2 P1 run=20270101T120613782Z-5be12e39-s0
+Table2  A2 P1 run=20270101T120927874Z-0f38953e-s2
+Table2  A2 P1 run=20270101T121239234Z-5c2352fd-s1
+Table2  A2 P2 run=20270101T120751175Z-956e7013-s1
+Table2  A2 P2 run=20270101T121102804Z-892acda0-s0
+Table2  A2 P2 run=20270101T121414718Z-97b0ac54-s2
+Table3  N0 (r0)  run=20270101T122505320Z-d073642f-s0 p50=393.9 Tmin=2039.6
+Table3  N0 (r1)  run=20270101T123212265Z-7c3dc181-s1 p50=398.9 Tmin=1973.1
+Table3  L1       run=20270101T123024995Z-6b8a4276-s0 p50=443.0 Tmin=2159.3
+Table3  L2 (r1)  run=20270101T122637648Z-97af8dea-s1 p50=417.3 Tmin=1985.9
+Table3  L2 (r2)  run=20270101T123344391Z-c3aec610-s2 p50=431.3 Tmin=1949.7
+Table3  N1       run=20270101T122833974Z-bcb34fb8-s2 p50=470.3 Tmin=2325.4
+Table4  cloud planning (brain)     L6_scheduling cloud=admissible rule=admissible
+Table4  edge gateway (cerebellum)  L5_adaptive_process cloud=admissible rule=admissible
+Table4  station controller         L4_thermal_comp cloud=degraded rule=admissible
+Table4  station controller         L3_thermal_fast cloud=unstable rule=degraded
+Table4  motion controller          L2_interpolation cloud=unstable rule=degraded
+Table4  drive                      L1_servo_current cloud=unstable rule=unstable

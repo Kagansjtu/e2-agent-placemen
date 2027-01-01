@@ -65,12 +65,16 @@ IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` �
 
 # 把若干 run 汇成一张表（带 ld / flt / pad / out 列）
 .venv/bin/python scripts/summarize_runs.py results/e2_latency/<run_id1> results/e2_latency/<run_id2>
+
+# 生成论文图 1-5 与表 1-4（读 results/，写 paper/）
+# 注意：matplotlib 只在系统 /usr/bin/python3 里（.venv 无 pip、PyPI 不可达）
+PYTHONPATH=src /usr/bin/python3 scripts/make_artifacts.py
 ```
 
 ## 目录地图
 
 ```
-protocol.md             冻结的口径（v1.2）—— 唯一准绳
+protocol.md             冻结的口径（v1.3）—— 唯一准绳
 config/bench.yaml       bench 与三个 agent 的配置（每次 run 的 manifest 记它的 hash）
 src/ebp/core.py         manifest / 分位数 / 判据（设计线 α=0.5、阈值 δ=4.0）
 src/ebp/harness.py      三条路径 P0 / P1 / P2、summary、写盘
@@ -78,9 +82,10 @@ src/ebp/agents.py       RuleAgent / LocalLLMAgent(Ollama) / CloudLLMAgent(DeepSe
 src/ebp/opcua_server.py OPC UA 服务端与客户端
 src/ebp/bus.py          MQTT 总线与 Spool（零丢失）
 src/ebp/impair.py       N1 的用户态 TCP 中继（延迟 + 扣留式丢包），manifest 标 userspace-tcp-relay
-scripts/                可执行入口（run_latency_bench / run_broker / run_bg_load / run_plant_sweep / summarize_runs / make_ledger / sync.sh）
+scripts/                可执行入口（run_latency_bench / run_broker / run_bg_load / run_plant_sweep / summarize_runs / make_ledger / make_artifacts / sync.sh）
 tests/                  36 项断言
 results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
+paper/                  图（figures/*.pdf|png）、表（tables/*.tex|md）、CAPTIONS.md、PROVENANCE.txt——全部由 make_artifacts.py 生成
 ```
 
 ## 已知坑（测试）
@@ -103,7 +108,12 @@ results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
 - 运行台账：`RESULTS.md`（`scripts/make_ledger.py` 自动生成，勿手改；`formal` / `dirty` / `superseded` 三态）。
   **块 C 已完**（C/D 因子，`f13c547`：L2 通过（Tmin −1.0%/−2.8%）、L1 通过临界（+7.6%）、
   N1 Δp50=+73.9 ms 生效但 Tmin +15.9% 超 10% 门槛，六带不变；见 protocol §5.9）。
-- **数据采集已收尾**：A0×4、A2 基础×6、P3×9、C/D×6、X3×3 + X3b×3，全部落盘；下一步是图表脚本、
-  X4 匿名审计表、IWACCE 2027 正文。**A1 本地臂与 N2 不做**（v1.3 范围决定）。
+- **数据采集已收尾**：A0×4、A2 基础×6、P3×9、C/D×6、X3×3 + X3b×3，全部落盘。**A1 本地臂与 N2 不做**（v1.3 范围决定）。
+- **图表已生成**（`scripts/make_artifacts.py` → `paper/figures/fig1..fig5`、`paper/tables/table1..4`、
+  `paper/PROVENANCE.txt` 逐点 run_id、`paper/CAPTIONS.md` 英文图注）：图 1 判据两条带、图 2 时延与腿分解、
+  图 3 输出长度斜坡、图 4 稳定边界、图 5 C/D 同窗；表 1 环类、表 2 放置矩阵（逐 run）、表 3 因子块、
+  表 4 X4 匿名审计（大脑—小脑—执行）。**待办：IWACCE 2027 双栏 7–8 页英文正文。**
+- 图表口径注意：图 3 标的是 1800 样本 pooled OLS（a=417, b=1.49, R²=0.691），9 点 run-level 拟合为
+  a=399, b=1.41（正文作稳健性检查）；U 拟合 873+2.93N_out，底噪 1.75 s（旧口述 890/1.78 为不同加权）。
 - 冒烟已验证（数据入 /tmp，不进论文）：N1 中继 1 条连接 49 块、扣留 1 块；L2 加载 100 Hz 写 + 8 订阅 ≈500–900 通知/s；
   L2 负载下规则代理 P2 3000 次 p50 2.13 ms、p95 4.13 ms、零超时。
