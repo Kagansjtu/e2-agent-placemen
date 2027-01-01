@@ -14,7 +14,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
-ENTRY = PAPER / "main.tex"
+# Source directory: paper/ by default (SCI full), or a subdirectory given as
+# argv[1] (e.g. "conf" for the conference cut).  Figures fall back to paper/figures.
+SRC = PAPER / sys.argv[1] if len(sys.argv) > 1 else PAPER
+ENTRY = SRC / "main.tex"
 
 ENV_RE = re.compile(r"\\(begin|end)\{([A-Za-z*]+)\}")
 INPUT_RE = re.compile(r"\\input\{([^}]+)\}")
@@ -47,6 +50,8 @@ def resolve(name: str, origin: Path) -> Path:
     name = name.strip()
     cands = [origin.parent / name]
     # \input{tables/table1_loop_classes} -> relative to paper/, add .tex
+    cands.append(SRC / name)
+    cands.append(SRC / (name + ".tex"))
     cands.append(PAPER / name)
     cands.append(PAPER / (name + ".tex"))
     for c in cands:
@@ -61,7 +66,7 @@ def strip_comments(text: str) -> str:
 
 def main() -> int:
     full = strip_comments(expand(ENTRY))
-    tex = strip_comments(Path(PAPER / "main.tex").read_text(encoding="utf-8"))
+    tex = strip_comments(Path(SRC / "main.tex").read_text(encoding="utf-8"))
 
     errors: list[str] = []
 
@@ -98,7 +103,7 @@ def main() -> int:
 
     # 3. graphics
     for g in GRAPHICS_RE.findall(tex + body):
-        cands = [PAPER / g, PAPER / "figures" / g]
+        cands = [SRC / g, SRC / "figures" / g, PAPER / g, PAPER / "figures" / g]
         if not any(c.exists() for c in cands):
             errors.append(f"missing figure file: {g}")
 

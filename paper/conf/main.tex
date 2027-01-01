@@ -1,0 +1,76 @@
+% ===========================================================================
+%  IWACCE 2027 conference submission (short version, SPIE A4 single column).
+%  The full manuscript kept for the SCI submission is in paper/ (sections/,
+%  main.tex, tables/) and is tagged sci-full-v1.
+%  Build (Word):  /usr/bin/python3 scripts/build_docx.py conf
+%  Check (LaTeX): .venv/bin/python scripts/check_tex.py conf
+%  All numbers come from results/*/summary.json via scripts/make_artifacts.py;
+%  per-point run ids are in paper/PROVENANCE.txt (same identifiers here).
+%  Title, abstract and keywords are read from this file by build_docx.py, so
+%  they must stay byte-identical in content with the Word submission.
+% ===========================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[table]{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+
+\newcommand{\Lp}{L_{p}}
+\newcommand{\Tc}{T_{c}}
+\newcommand{\Tmin}{T_{c,\min}}
+\newcommand{\dlt}{\delta}
+\newcommand{\Ucrit}{U}
+
+\title{Where May an Agent Sit? A Latency-Bounded Placement Criterion for
+Learning Agents in Real-Time IIoT Control Loops}
+
+% TODO(authors): names, affiliations, e-mail.
+\author{\IEEEauthorblockN{First A. Author\IEEEauthorrefmark{1}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Affiliation, City, Country\\ Email}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Industrial Internet of Things (IIoT) architectures increasingly place
+learning-based agents, including large language model (LLM) agents, in the
+control path, and recent conceptual work argues that such agents can control
+manufacturing processes in real time. We ask a narrower, measurable question:
+given a loop of period $\Tc$, where may an agent sit? From the loop's phase
+budget we derive the placement criterion $\Ucrit = L_{95}+3\sigma \le \alpha
+\Tc$ with $\alpha=0.5$ ($9^\circ$ at $\omega_c\Tc=0.3$), turn it into a
+three-zone verdict (admissible, degraded, unstable), and validate it with a
+closed-loop simulation, which puts the instability boundary at $4.5$--$5.0\,\Tc$,
+and with a pre-registered latency testbed in which every decision carries four
+timestamps on one monotonic clock. A deterministic rule agent needs
+$\Tmin=0.025$ ms inside the controller (admissible in all six loop classes),
+$1.85$ ms over one OPC UA hop and $10.6$ ms through an MQTT broker. A cloud LLM
+agent needs $1.99$--$2.42$ s, $99\%$ of it inference, and its latency grows
+linearly with the \emph{measured} output length at $1.41$--$1.50$ ms/token above
+a $0.4$ s floor, so it is admissible only at $\Tc\ge 10$ s. Background load up
+to $\approx 495$ notifications/s leaves the verdict unchanged; a $50$ ms RTT with
+$1\%$ held blocks raises $\Tmin$ by $14$--$18\%$ without changing the bands.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Industrial IoT, agentic AI, large language models, real-time control, decision
+latency, phase margin, placement.
+\end{IEEEkeywords}
+
+\input{sections/01_introduction}
+\input{sections/02_related}
+\input{sections/03_criterion}
+\input{sections/04_method}
+\input{sections/05_results}
+\input{sections/06_audit}
+\input{sections/07_discussion}
+\input{sections/08_conclusion}
+\input{sections/09_compliance}
+\input{sections/10_references}
+
+\end{document}

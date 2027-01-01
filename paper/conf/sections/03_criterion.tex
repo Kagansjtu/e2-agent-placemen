@@ -1,0 +1,97 @@
+\section{A Placement Criterion}\label{sec:criterion}
+
+Four timestamps are taken on one host's monotonic clock for every decision:
+$t_{\text{trigger}}$ when the controller issues the request,
+$t_{\text{detect}}$ when the agent has seen the observation, $t_{\text{decide}}$
+when the decision has been computed, and $t_{\text{commit}}$ when the action is
+visible to the controller. The decision latency is the sum of three legs,
+\begin{equation}
+L \;=\; \underbrace{(t_{\text{detect}}-t_{\text{trigger}})}_{\text{detect}}
++ \underbrace{(t_{\text{decide}}-t_{\text{detect}})}_{\text{infer}}
++ \underbrace{(t_{\text{commit}}-t_{\text{decide}})}_{\text{commit}} ,
+\label{eq:legs}
+\end{equation}
+which separates what an integrator can buy (protocols, brokers, networks) from
+what it cannot (computation). A run of $n$ decisions is summarised by its
+quantiles $L_{50},L_{95},L_{99}$, its standard deviation $\sigma$ (ddof$=1$) and
+the design upper bound
+\begin{equation}
+\Ucrit \;=\; L_{95} + 3\sigma .
+\label{eq:U}
+\end{equation}
+The percentile alone ignores the tail that jitter and queueing produce, the
+$\sigma$ term alone ignores location; their sum is deliberately conservative and
+is what the criterion bounds.
+
+Let the channel the agent corrects be first order, $G(s)=1/(\tau s+1)$, controlled
+by a PI element $C(s)=k_p\big(1+1/(sT_i)\big)$, with the decision arriving as a
+pure delay $L$. Choosing the integral time to cancel the plant pole,
+$T_i=\tau$, makes $C(s)G(s)=k_p/(\tau s)$, so the loop behaves as an integrator
+with crossover $\omega_c=k_p/\tau$ and
+\begin{equation}
+\mathrm{PM}(\dlt)=90^\circ-\frac{180^\circ}{\pi}\,\omega_c\Tc\,\dlt
+\;\xrightarrow[\;\omega_c\Tc=0.3\;]{}\;90^\circ-17.19^\circ\,\dlt ,
+\label{eq:pm}
+\end{equation}
+where $\dlt=L/\Tc$. The instability point $\dlt^*=\pi/(2\omega_c\Tc)=5.236$
+does not depend on $\tau$: the cancellation removes the lag and $\tau$ only sets
+$k_p$. The phase cost of latency is linear in normalised delay, so a deadline is
+a phase budget: at $\omega_c\Tc=0.3$ the budgets $5.7^\circ$, $9^\circ$ and
+$11.5^\circ$ give $\alpha=0.33$, $0.52$ and $0.67$; we freeze $\alpha=0.5$
+($\approx9^\circ$, i.e.\ a $60^\circ$ loop may drop to $51^\circ$):
+\begin{equation}
+\boxed{\;\Ucrit \;\le\; \alpha\,\Tc\;}\qquad \alpha=0.5 .
+\label{eq:criterion}
+\end{equation}
+That \eqref{eq:criterion} is conservative is a measurement, not an assumption
+(Fig.~\ref{fig:criterion}a): Sec.~\ref{sec:results-x3} locates the sampled
+instability boundary at $4.5$--$5.0\,\Tc$, eight to ten times the design line,
+because sampling and the zero-order hold add about half a period of effective
+lag to the analytic $5.236$.
+
+With $\dlt_{\text{design}}=\Ucrit/\Tc$ and $\dlt_{95}=L_{95}/\Tc$ (times in
+ms),
+\begin{equation}
+\text{verdict} =
+\begin{cases}
+\text{admissible}, & \dlt_{\text{design}} \le \alpha,\\
+\text{degraded},   & \dlt_{\text{design}} > \alpha \ \text{and}\ \dlt_{95} < 4,\\
+\text{unstable},   & \dlt_{95} \ge 4.
+\end{cases}
+\label{eq:zones}
+\end{equation}
+The unstable zone uses $L_{95}$ alone and a threshold of four periods, set below
+the simulated boundary so that the flag is never optimistic. ``Degraded'' is a
+first-class outcome: the agent misses the design guard but is not shown to
+destabilise the loop, and the remedy is a longer period or a smaller $\sigma$,
+not a faster network. The shortest admissible period is
+\begin{equation}
+\Tmin = \frac{\Ucrit}{\alpha} = 2\,\Ucrit \quad(\text{ms}),
+\label{eq:tmin}
+\end{equation}
+and an agent is admissible in class $k$ if and only if $\Tc^{(k)}\ge\Tmin$; the
+class budgets are the last column of Table~\ref{tab:loops}. It is a \emph{timing gate} and
+nothing more: failing \eqref{eq:criterion} cannot be rescued by a better prompt,
+model or broker.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_criterion.pdf}
+\caption{The placement criterion. (a)~Continuous-time phase margin of a loop
+whose PI zero cancels the plant pole ($T_i=\tau$) against normalised latency
+$\dlt=L/\Tc$: $\mathrm{PM}=90^\circ-17.19^\circ\dlt$, analytic instability at
+$\dlt^*=5.236$; shaded: the design region $\dlt\le\alpha=0.5$ and the band
+unstable for every seed (X3b). (b)~Measured $\Tmin$ for five arms against the six
+loop classes; shading: three-zone verdict, letters: verdicts (A, D, U).}
+\label{fig:criterion}
+\end{figure*}
+
+Four propositions were pre-registered, each with a falsification condition, and
+all four stand: \textbf{P1} the placement condition itself
+(Sec.~\ref{sec:results-x3}); \textbf{P2} an inference share
+$s=\text{infer}_{50}/L_{50}\ge0.8$ (measured $0.990$--$0.994$,
+Sec.~\ref{sec:results-cloud}); \textbf{P3} output-length scaling with slope
+$b>0$ (ratio $2.0$, slope $1.49\,[1.44,1.55]$~ms/token,
+Sec.~\ref{sec:results-tokens}); \textbf{P4} every LLM-carrying decision of the
+audited hierarchy in a loop with $\Tc\ge1$~s (six of six tiers consistent,
+Sec.~\ref{sec:audit}).

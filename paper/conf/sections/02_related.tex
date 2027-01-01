@@ -1,0 +1,26 @@
+\section{Related Work}\label{sec:related}
+
+Cyber-physical manufacturing and Industry~4.0 reference architectures place
+computation at several levels of the automation pyramid
+\cite{monostori2016,zhong2017,iec62264}; what is new is the move from monitoring
+to \emph{closed-loop} action. Petchiappan \emph{et al.} \cite{petchiappan2026}
+describe AI agents that monitor, evaluate and act on production processes in real
+time using machine learning, reinforcement learning and language models. The
+framework is an architecture with a narrative evaluation: no decision is timed
+and no loop period is named, while the capability that makes it plausible---a
+pretrained language model \cite{brown2020} that plans, calls tools and returns a
+structured action \cite{yao2023react,wei2022cot}---is purchased at a latency of
+hundreds of milliseconds to seconds, exactly the quantity left unmeasured.
+
+The effect of delay on feedback is classical: a pure delay $L$ at the crossover
+frequency costs $\omega_c L$ radians \cite{astrom1995}, and sampling adds about
+half a sample of effective lag through the zero-order hold \cite{franklin1998}.
+What is new is the operationalisation---the abstract bound becomes a rule on a
+measured distribution $(L_{95},\sigma)$ whose conservatism is measured rather
+than asserted---and the observation that a control loop is the extreme deadline
+system, in which a late answer is not averaged with the others but arrives late,
+so the centiles and not the mean are the engineering object
+\cite{dean2013tail}. LLM latency is not constant either: transformer decoding is
+sequential and memory-bandwidth bound, so the cost of a reply grows with the
+tokens generated \cite{vaswani2017,pope2023}, and we therefore regress on the
+\emph{measured} output length, not on a configured cap.

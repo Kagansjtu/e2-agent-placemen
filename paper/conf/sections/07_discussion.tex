@@ -1,0 +1,27 @@
+\section{Discussion}\label{sec:discussion}
+
+Three findings survive the checks. \emph{First, the boundary is a timing
+quantity, not an intelligence one}: the rule agent is admissible in all six
+classes in-process and in none faster than $10$~ms across a broker; the cloud
+agent only at $10$~s and above (median $\Tmin=2.15$~s over six baseline runs).
+\emph{Second, the floor lives in the serving stack, not in the network}: the
+intercepts $417$~ms ($L_{50}$) and $873$~ms ($\Ucrit$) are two to three orders of
+magnitude above the transport legs, and removing broker, MQTT hop and one OPC UA
+hop moves $\Tmin$ by $0.16\%$; a $1.75\times$ lower intercept would buy L4, a
+$175\times$ lower one L3.
+\emph{Third, the tail is the deciding statistic}: by $L_{50}$ alone N1 would
+pass the invariance band as a $7.4\%$ shift, while \eqref{eq:criterion} sees
+$15.9\%$, because $L_{95}$ and $3\sigma$ are amplified by $1/\alpha=2$.
+
+Three rules follow. \emph{Time first, then decide}: from at least $200$ pilot
+calls compute $L_{95}$, $\sigma$ and $\Tmin=2\Ucrit$~ms and place the agent only
+where $\Tc\ge\Tmin$ ($n=1000$ when $\sigma$ decides the verdict). \emph{Do not
+spend latency on transport}---at $s\approx0.99$ the broker is noise; spend on
+output length, provider placement and queueing. \emph{Split the decision}: let
+the model set a set-point at L5/L6 and a deterministic guard at P0 enforce it at
+L3 and faster.
+
+Threats: one host with a $0.5$~ms poll (transport legs are upper bounds); one
+model on one day with about $8\%$ drift; no on-host model; a single client; a
+first-order scalar plant in X3; and treatments weaker than their names---the relay neither
+retransmits nor collapses congestion.

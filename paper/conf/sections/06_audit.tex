@@ -1,0 +1,23 @@
+\section{An Audit of a Machine-Tool Hierarchy}\label{sec:audit}
+
+To test P4---that real production hierarchies already sit on the correct side
+of the line---we audit, in anonymised form, the hierarchy of a Chinese
+machine-tool builder that publicly describes a three-tier
+``brain--cerebellum--execution'' architecture: a cloud tier plans, quotes and diagnoses; an edge tier adapts
+process strategy; the machine controller keeps interpolation, drive loops and
+fast thermal protection. Six tiers are assigned to the loop class matching the
+period at which their decision is consumed, and the measured $\Tmin$ of two
+representative runs of Table~\ref{tab:matrix}---cloud \texttt{892acda0-s0}
+($1985$~ms), rule \texttt{537eb793-s0} ($10.6$~ms)---is applied via
+\eqref{eq:zones}: the audit asks not what the enterprise's response times are,
+but what the measured agents would do at each tier.
+
+The result reproduces the architecture: the cloud agent is admissible at L6 and
+L5, degraded at L4 and unstable at L3--L1; the rule agent on the broker path is
+admissible down to L4 and degraded at L3 and L2. The boundary between the tiers
+the architecture calls ``brain'' or ``cerebellum'' and those it calls
+``execution'' is exactly the boundary between the classes where the measured
+cloud agent is admissible and those where it is not ($6/6$, against the $90\%$
+consistency threshold of P4). The audit is documentary: it shows the described
+placement is one the measured latencies permit, not that the enterprise derived
+it from a phase margin, and says nothing about decision quality.

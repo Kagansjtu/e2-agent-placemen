@@ -1,0 +1,65 @@
+\section{Testbed and Pre-Registered Design}\label{sec:method}
+
+All measurements run on one host (Apple~M2, 8~GB unified memory, macOS~27.0.1,
+Python~3.13.12), so every timestamp comes from the same monotonic clock. The
+controller side is an OPC UA server \cite{iec62541} (\texttt{asyncua}~3.0.1),
+the agent side an OPC UA client, the bus MQTT \cite{oasis2019mqtt}
+(\texttt{amqtt}~0.12.2 broker, \texttt{aiomqtt}~2.5.1 client) behind a bridge
+that mirrors the trigger and action nodes. Three paths isolate the cost of
+transport: \textbf{P0} calls \texttt{agent.decide()} in-process; \textbf{P1}
+writes a trigger node that the client polls at $0.5$~ms and answers on an action
+node; \textbf{P2} adds
+server$\rightarrow$bridge$\rightarrow$broker$\rightarrow$agent and back, the
+controller seeing the action after a $0.5$~ms poll. Only real-broker runs enter
+this paper; the $0.5$~ms tick bounds the detect and commit legs from above, so
+transport costs are upper bounds.
+
+\textbf{Agent classes.} \textbf{A0} is a deterministic proportional rule
+$u=\operatorname{clip}(0.02\,e_{\mu m},-1,1)$ on the thermal error---no state, no
+model, no allocation---and is the control for the claim that the criterion is
+about latency, not ``AI''. \textbf{A2} is a chat completion from a commercial
+OpenAI-compatible endpoint (\texttt{deepseek-flash}): strict-JSON system prompt
+($\approx124$ prompt tokens), JSON response mode, temperature $0.2$, a cap of
+$16$ output tokens in the baseline blocks ($384$ in the length block), thinking
+mode switched off at the provider. Three warm-up calls per run are discarded, an
+unparseable reply is recorded as a failed action, and replicates $r=0,1,2$ are
+independent re-runs: the endpoint honours no seed. An on-host small model was
+removed from scope before the formal blocks; the cloud numbers are not claimed
+to transfer to edge models.
+
+\textbf{Blocks and samples.} Six factors are crossed fractionally: path
+$\{P0,P1,P2\}$, agent $\{A0,A2\}$, load $\{L0,L1,L2\}$, fault $\{N0,N1\}$,
+output length (three arms) and replicate $\{0,1,2\}$. The blocks are a
+deterministic baseline (A0 on P0, P1 and P2 at $n=1000$, plus P1 under light
+load at $n=200$), a cloud baseline (A2 on P1 and P2, three replicates of
+$n=200$), a length block (A2 on P2, $3\times3$ runs of $n=200$) and a factor
+block (A2 on P2, six runs of $n=200$ in one two-hour window). In total
+$7{,}400$ decisions enter the results; none timed out or failed to parse. Sample
+sizes follow from interval width: a 95th-percentile bootstrap has a relative
+half-width of $20$--$25\%$ at $n=200$ and $8$--$10\%$ at $n=1000$, so cloud
+blocks use $n=200$ with three replicates and deterministic blocks $n=1000$. The
+endpoint drifts with provider load, so each cloud block runs inside one
+two-hour window with replicates interleaved across paths; one baseline run is
+about $8\%$ slower than its five siblings and stays in Table~\ref{tab:matrix}.
+
+\textbf{Factors.} Load is a separate process writing three telemetry nodes at
+$100$~Hz (L1), plus---for L2---eight independent OPC UA subscriptions requesting
+a $1$~kHz publishing interval. What the host sustained is the treatment: L1
+delivered $100.0$~Hz; L2 delivered $98.1$~Hz of telemetry plus $494.7$ and
+$494.2$ notifications/s against $8{,}000$ requested. Kernel-level injection
+needs root, so the fault N1 is a user-space HTTP CONNECT relay on localhost:
+each burst pays $\text{RTT}/2$ and $1\%$ of chunks are held $200$~ms ($878$
+chunks passed, $5$ held). The injection is \emph{effective} if
+$\Delta p_{50}=p_{50}(\text{N1})-\overline{p_{50}(\text{N0})}\in[30,150]$~ms and
+no smaller than the N0--N0 difference; the verdict is \emph{invariant} if the
+band letters are unchanged and $\Tmin$ moves by less than $10\%$ of the N0 mean.
+
+\textbf{Simulation and provenance.} X3 simulates one normalised loop: plant
+$1/(\tau s+1)$ with $\tau/\Tc\in\{1,3,10\}$, PI with $T_i=\tau$ and gain set at
+$\omega_c\Tc=0.3$, saturation $|u|\le2$, and a delay resampled every period as
+$\dlt_i=\max(0,\dlt+jz_i)$ with $z$ truncated at $\pm3$ and
+$j\in\{0,0.1,0.2,0.4\}$; a seed is unstable if the tail RMS error exceeds $10\%$
+of the set point. Each run writes an immutable directory (manifest with
+configuration hash, commit and clean/dirty flag, host and versions; raw
+per-sample file; summary with quantiles, leg shares and verdicts); runs from a
+dirty tree are excluded, and every table cell maps to a run identifier.

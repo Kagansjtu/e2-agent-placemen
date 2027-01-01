@@ -7,5 +7,7 @@ results/
 ~$*
 paper/word/proof.html
 paper/word/proof.pdf
+paper/word/*_proof.html
+paper/word/*_proof.pdf
 .DS_Store
 .env

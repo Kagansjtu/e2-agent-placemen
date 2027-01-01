@@ -19,8 +19,8 @@ from lxml import etree
 
 ROOT = Path(__file__).resolve().parent.parent
 WORD = ROOT / "paper" / "word"
-DOCX = WORD / "IWACCE2027_agent_placement.docx"
-OUT = WORD / "proof.html"
+DOCX = WORD / (sys.argv[1] if len(sys.argv) > 1 else "IWACCE2027_agent_placement.docx")
+OUT = WORD / (Path(DOCX).stem + "_proof.html")
 OMML2MML = "/Applications/Microsoft Word.app/Contents/Resources/omml2mathml.xsl"
 
 NS = {

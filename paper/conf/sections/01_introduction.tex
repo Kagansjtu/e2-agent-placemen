@@ -1,0 +1,53 @@
+\section{Introduction}
+
+Industrial Internet of Things (IIoT) platforms now carry the data of every servo
+axis, spindle and work cell, and it has become routine to propose that
+learning-based agents---increasingly large language model (LLM) agents---should
+not only analyse these data but act on them and, in the more ambitious
+formulations, control manufacturing processes in real time
+\cite{petchiappan2026}. The proposal is attractive because the vocabulary of the
+factory is rich. It is also, as stated, untestable: an architecture that says an
+agent controls a process in real time makes no claim about the time by which the
+agent must answer, and therefore no claim that can fail.
+
+The omission matters because a machine tool is not a queue. One machine hosts
+loops whose periods span six decades, from the $10$~kHz current loop of a drive
+to the once-per-minute rescheduling of a cell (Table~\ref{tab:loops}). Each loop
+closes every $\Tc$ and is designed with a phase margin. A decision that arrives
+after $\Tc$ is not a slow decision; it is an old one, and if it is late often
+enough the loop loses damping and, beyond a boundary, oscillates or trips. Yet
+work on agents in IIoT reports accuracy, throughput or architecture diagrams;
+where latency appears it is a mean or median for one software stack, with no
+reference to the loop that would have to live with it.
+
+We therefore fix the loop first, derive the deadline it imposes on any agent
+inside it, and measure whether real agent classes meet it. A pure delay $L$ at
+the crossover frequency $\omega_c$ removes $\omega_cL$ radians of phase, so a
+loop designed at $\omega_c\Tc=0.3$ that can afford $9^\circ$ of phase gives
+$L\le0.5\,\Tc$. The criterion therefore constrains the upper tail of a latency
+distribution, not its mean, and it is agent-agnostic: a hand-written rule and a
+cloud LLM differ only through measured latency.
+
+\subsection*{Contributions}
+\begin{itemize}\itemsep1pt
+\item \textbf{C1 --- criterion.} $\Ucrit=L_{95}+3\sigma\le\alpha\Tc$ with
+$\alpha=0.5$ from a $9^\circ$ phase budget, a three-zone verdict and the floor
+$\Tmin=\Ucrit/\alpha$ (Sec.~\ref{sec:criterion}).
+\item \textbf{C2 --- closed-loop check.} Analytic boundary $\dlt^*=5.236$
+(independent of plant lag), sampled boundary $4.5$--$5.0\,\Tc$, no unstable seed
+at the design line (Sec.~\ref{sec:results-x3}).
+\item \textbf{C3 --- pre-registered bench.} An OPC UA/MQTT bench with four
+timestamps per decision, three paths, two agent classes, load and fault factors
+and immutable per-run records (Sec.~\ref{sec:method}).
+\item \textbf{C4 --- where the time goes.} Rule agent: $0.025$~ms in-process,
+$1.85$~ms over one hop, $10.6$~ms through a broker; cloud LLM agent:
+$1.99$--$2.42$~s, $99\%$ inference, $1.41$--$1.50$~ms per measured output token
+above a $\approx400$~ms floor; load to $\approx495$ notifications/s leaves
+verdicts unchanged, a $50$~ms RTT with $1\%$ held blocks adds $14$--$18\%$ to
+$\Tmin$ without moving the bands (Sec.~\ref{sec:results}).
+\item \textbf{C5 --- audit.} An anonymised six-tier audit of a machine-tool
+builder's ``brain--cerebellum--execution'' hierarchy reproduces the
+architectural split (Sec.~\ref{sec:audit}).
+\end{itemize}
+
+\input{tables/table1_loop_classes}

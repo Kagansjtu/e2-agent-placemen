@@ -1,0 +1,99 @@
+\section{Results}\label{sec:results}
+
+\subsection{Deterministic baseline}\label{sec:results-baseline}
+Table~\ref{tab:matrix} (upper block) reports the rule agent on the three paths.
+In-process (P0), $L_{50}=0.0022$~ms, $L_{95}=0.0035$~ms, $\sigma=0.0030$~ms and
+$\Tmin=0.025$~ms: admissible in all six classes, with a factor of four in hand
+even at the $0.1$~ms current loop. This row keeps the paper honest---a
+deterministic policy has no latency that matters---and shows how quickly
+transport consumes the margin. One OPC UA hop
+(P1) costs $0.429/0.618/0.102$~ms ($L_{50}/L_{95}/\sigma$), $\Tmin=1.85$~ms,
+verdict $U\,D\,A\,A\,A\,A$: the current loop is unstable
+($L_{95}/\Tc=6.2$), interpolation degraded ($\dlt_{\text{design}}=0.92$).
+Through the broker (P2) the cost is $1.908/3.207/0.705$~ms,
+$\Tmin=10.64$~ms, verdict $U\,D\,D\,A\,A\,A$.
+
+Two features of the broker row recur. The criterion is decided by the
+\emph{spread}: $3\sigma=2.12$~ms equals $L_{95}=3.21$~ms, so the $3\sigma$ term
+contributes $40\%$ of $\Ucrit$. And the verdict depends on sample size: an
+$n=100$ pilot of the same configuration gave $\sigma=0.198$~ms and
+$\Tmin=5.46$~ms, placing L3 on the admissible side; at $n=1000$ the right tail
+($L_{99}=4.55$~ms) is visible, $\sigma$ rises to $0.705$~ms, and L3 lands at
+$1.06$ times the design line.
+
+\input{tables/table2_placement}
+
+\subsection{Cloud LLM agent: the inference leg is the loop}\label{sec:results-cloud}
+The lower block of Table~\ref{tab:matrix} reports six cloud runs on P1 and P2: $L_{50}$ between $402.3$ and $448.8$~ms (mean $417.7$, CV $3.9\%$),
+$\Tmin$ between $1985$ and $2417$~ms (CV $6.8\%$), and all six return
+$U\,U\,U\,D\,A\,A$. The cloud agent is admissible only from L5, degraded at L4,
+unstable at L3 and faster; no cloud run anywhere in this study changes a letter.
+
+The leg decomposition shows why. In a P1 run the medians are detect $1.07$~ms,
+infer $414.4$~ms, commit $1.17$~ms; in a P2 run $1.73$, $407.5$ and $2.25$~ms,
+so the inference share is $0.990$--$0.994$.
+Removing the broker and one OPC UA hop would save at most $1.7$~ms of latency and
+$3.4$~ms of $\Tmin$, a $0.16\%$ change against a $\pm4\%$ scatter: the P1 and P2
+medians ($409.6$, $416.5$~ms) differ by $1.7\%$.
+
+\subsection{Output length: a linear cost with a floor}\label{sec:results-tokens}
+A token cap is an upper bound, not a length: at a $64$-token cap the prompt
+returned the same $10$-token JSON object as at $16$. To move the \emph{measured}
+length we ask for a ``pad'' array of the integers $1\ldots K$ ($K=1,16,100$)
+under the same $384$-token cap; the endpoint reports $16$--$17$, $61$ and $314$
+output tokens. Over nine runs $L_{50}$ rises from
+$416$--$426$~ms to $481$--$503$~ms and $825$--$855$~ms, a factor $2.0$. The pooled $1800$ samples give
+$L_{50}=417+1.49\,N_{\text{out}}$~ms ($R^2=0.69$, cluster-bootstrap $95\%$
+interval on the slope $[1.44,1.55]$~ms/token); a run-level regression over the
+nine points gives $399+1.41\,N_{\text{out}}$~ms.
+
+The intercept is the consequential quantity. The design bound is linear too,
+$U=873+2.93\,N_{\text{out}}$~ms, so at zero measured output it is already
+$873$~ms and the period floor is $\Tmin\approx1.75$~s; the smallest $\Tmin$
+measured in any cloud run is $1.86$~s. For L4 ($\alpha\Tc=500$~ms) the agent
+would need a $1.75\times$ reduction of $\Ucrit$, for L3 a $175\times$ reduction,
+and output length cannot help, since it can only move latency above the floor.
+Nor is the floor network latency: detect and commit together are $2$--$4$~ms,
+so the intercept is the serving stack's queueing, prefill and first-token
+overhead.
+
+\subsection{Where the loop actually fails (X3)}\label{sec:results-x3}
+The continuous-time margin \eqref{eq:pm} vanishes at $\dlt^*=5.236$,
+independently of the plant lag. On the coarse grid none is unstable at
+$\dlt\le3$ and all are at $\dlt=5$ and $6$, while at $\dlt=4$ the lags split
+(tail RMS $0.093$, $0.115$, $0.031$ against $0.10$); that artefact is not
+quoted as a boundary. Refining to steps of $0.25$ with a $400\,\Tc$ horizon
+(Fig.~\ref{fig:stability}) makes the unstable fraction jump from $0$ to $1$ at
+$\dlt=5.0$ for $\tau/\Tc=1$, $4.75$ for $3$ and $4.5$ for $10$, the ordering the
+sampled loop predicts: the discrete phase margin at $\dlt=4$ is $15.1^\circ$,
+$10.2^\circ$ and $9.6^\circ$ (at $\dlt=5$: $-2.9^\circ$, $-8.4^\circ$,
+$-8.4^\circ$), so sampling adds about $0.5$--$0.7\,\Tc$ of effective delay to the
+analytic $5.236$. P1 is therefore not falsified ($\dlt\le0.5$: no unstable seed
+for any lag or $j\le0.4$), and the design line is conservative by $10.5\times$
+over the analytic boundary and at least $9\times$ over the simulated one.
+
+\subsection{Load and network fault}\label{sec:results-factors}
+The factor block holds all but load and fault fixed (cloud agent, P2, broker,
+$n=200$, one window); its two N0 controls differ by $1.3\%$ in $L_{50}$ and
+$3.3\%$ in $\Tmin$ (mean $2006.4$~ms). L2 (telemetry at
+$98.1$~Hz plus about $495$ notifications/s) moves $\Tmin$ by $-1.0\%$ and
+$-2.8\%$, and L1 by $+7.6\%$ ($2159.3$~ms): both inside the $\pm10\%$ band with
+the verdict unchanged. N1 is the only condition outside the band. It is verified---$\Delta
+p_{50}=470.3-396.4=+73.9$~ms, inside $[30,150]$~ms and $14$ times the N0--N0
+difference, $5$ of $878$ chunks held---but $\Tmin$ rises from $2006.4$ to
+$2325.4$~ms, $+15.9\%$, above the $10\%$ threshold. The overshoot is
+a tail effect: a uniform $50$~ms shift would add only $100$~ms ($+5.0\%$),
+whereas $L_{95}$ rises $103$~ms and $3\sigma$ $56$~ms, which after division by
+$\alpha=0.5$ become $+207$ and $+112$~ms, the five held blocks landing near
+$p_{99}$. The six letters do not move.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig4_stability.pdf}
+\caption{Simulated instability against $\dlt=L/\Tc$ (30 seeds per point;
+first-order plant, $\tau/\Tc=1,3,10$; PI with $T_i=\tau$; no jitter). The
+transition is sharp at $\dlt=4.5/4.75/5.0$ for $\tau/\Tc=10/3/1$, below the
+analytic $5.236$ because sampling and the zero-order hold add lag; dotted,
+continuous-time margin; design line $\dlt=0.5$.}
+\label{fig:stability}
+\end{figure}

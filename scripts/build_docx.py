@@ -34,13 +34,27 @@ from docx.oxml.ns import nsdecls, qn
 ROOT = Path(__file__).resolve().parent.parent
 PAPER = ROOT / "paper"
 SHELL = PAPER / "word" / "spie_a4_shell.docx"
-OUT = PAPER / "word" / "IWACCE2027_agent_placement.docx"
+
+# Manuscript source: paper/ by default (SCI full), or a subdirectory given as
+# argv[1] (e.g. "conf").  Sections and tables come from SRC; figures from
+# SRC/figures if present, else paper/figures.  Output name follows the source:
+# the conference submission keeps the plain name, the SCI full text is *_full.
+SRC = PAPER / sys.argv[1] if len(sys.argv) > 1 else PAPER
+FIGDIR = SRC / "figures" if (SRC / "figures").is_dir() else PAPER / "figures"
+OUT = PAPER / "word" / (
+    "IWACCE2027_agent_placement.docx"
+    if SRC != PAPER
+    else "IWACCE2027_agent_placement_full.docx"
+)
 
 TEXT_W = 9724  # twips: 17.15 cm printable width of the SPIE A4 template
 EMU_CM = 360000
 
 # Figure widths in cm (wide exhibits use the full text width)
 FIG_WIDTH_CM = {"fig1": 15.2, "fig2": 15.2, "fig3": 15.2, "fig4": 9.6, "fig5": 15.2}
+# The conference cut is width-limited: two floats are set slightly narrower.
+if SRC != PAPER:
+    FIG_WIDTH_CM = {**FIG_WIDTH_CM, "fig1": 13.6, "fig4": 7.9}
 
 
 # --------------------------------------------------------------------------
@@ -727,7 +741,7 @@ def parse_tex(text: str, blocks: list):
             name = m.group(1)
             if not name.endswith(".tex"):
                 name += ".tex"
-            parse_tex(strip_comments((PAPER / name).read_text(encoding="utf-8")), blocks)
+            parse_tex(strip_comments((SRC / name).read_text(encoding="utf-8")), blocks)
             i = m.end()
             continue
         buf.append(c)
@@ -894,7 +908,7 @@ def build():
     if not SHELL.exists():
         sys.exit("missing shell: %s" % SHELL)
 
-    main_tex = strip_comments((PAPER / "main.tex").read_text(encoding="utf-8"))
+    main_tex = strip_comments((SRC / "main.tex").read_text(encoding="utf-8"))
     title = collapse(brace_arg(main_tex, main_tex.index("\\title") + len("\\title"))[0])
     abstract = collapse(
         re.search(
@@ -908,7 +922,7 @@ def build():
     )
 
     blocks = []
-    for path in sorted((PAPER / "sections").glob("*.tex")):
+    for path in sorted((SRC / "sections").glob("*.tex")):
         parse_tex(strip_comments(path.read_text(encoding="utf-8")), blocks)
 
     ctx = {"sec": {}, "fig": {}, "tab": {}, "eq": {}, "bib": {}}
@@ -1051,7 +1065,7 @@ def build():
         elif t == "fig":
             fig_counter += 1
             stem = Path(b["file"]).stem
-            png = PAPER / "figures" / (stem + ".png")
+            png = FIGDIR / (stem + ".png")
             if not png.exists():
                 raise SystemExit("missing figure: %s" % png)
             w_px, h_px = png_size(png)
@@ -1107,7 +1121,7 @@ def build():
                 parts.append(
                     wp(
                         inline(p, ctx),
-                        '<w:spacing w:after="50"/><w:ind w:left="351" w:hanging="351"/>'
+                        '<w:spacing w:after="20"/><w:ind w:left="351" w:hanging="351"/>'
                         '<w:jc w:val="both"/>',
                     )
                 )

@@ -71,12 +71,16 @@ IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` �
 PYTHONPATH=src /usr/bin/python3 scripts/make_artifacts.py
 
 # 正文静态自检（无需 LaTeX 工具链）：\input 是否存在、环境配对、ref/label、cite/bib、图文件、页数估计
-.venv/bin/python scripts/check_tex.py
+.venv/bin/python scripts/check_tex.py conf            # 会议精简稿 paper/conf/
+.venv/bin/python scripts/check_tex.py                 # SCI 全稿 paper/
 
-# Word 版（SPIE A4 模板，会议投的稿）：从同一套 sections/tables/figures 生成 docx
-/usr/bin/python3 scripts/build_docx.py                # -> paper/word/IWACCE2027_agent_placement.docx
-/usr/bin/python3 scripts/proof_docx.py                # -> paper/word/proof.html（校样，仅用于核页数/版面）
-node scripts/proof_render.js paper/word/proof.html /tmp/proof.pdf   # 需 Chrome for Testing（见脚本内路径）
+# 会议精简稿（7 页，SPIE A4 单栏）—— 投稿用这份
+/usr/bin/python3 scripts/build_docx.py conf           # -> paper/word/IWACCE2027_agent_placement.docx
+/usr/bin/python3 scripts/proof_docx.py IWACCE2027_agent_placement.docx   # -> paper/word/IWACCE2027_agent_placement_proof.html
+node scripts/proof_render.js paper/word/IWACCE2027_agent_placement_proof.html /tmp/conf.pdf
+
+# SCI 全稿（13–14 页，已冻结在 tag sci-full-v1）
+/usr/bin/python3 scripts/build_docx.py                # -> paper/word/IWACCE2027_agent_placement_full.docx
 ```
 
 
@@ -94,9 +98,11 @@ src/ebp/impair.py       N1 的用户态 TCP 中继（延迟 + 扣留式丢包）
 scripts/                可执行入口（run_latency_bench / run_broker / run_bg_load / run_plant_sweep / summarize_runs / make_ledger / make_artifacts / build_docx / proof_docx / proof_render.js / sync.sh）
 tests/                  36 项断言
 results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
-paper/                  正文（main.tex + sections/*.tex）、图（figures/*）、表（tables/*）、
-                        CAPTIONS.md、PROVENANCE.txt、README.md（构建/投稿清单）——图表全部由 make_artifacts.py 生成
-paper/word/             Word 版：IWACCE2027_agent_placement.docx（SPIE A4 单栏模板）、spie_a4_shell.docx（空白模板壳，含样式/页面几何）
+paper/                  SCI 全稿：main.tex + sections/*.tex + tables/*（tag sci-full-v1 冻结，勿动）
+paper/conf/             会议精简稿：main.tex + sections/*（7 节）+ tables/（table1 六格两联、table2）
+paper/figures/          共享图源 fig1..fig5（pdf+png）
+paper/word/            Word 版：IWACCE2027_agent_placement.docx（会议稿，7 页）、
+                        IWACCE2027_agent_placement_full.docx（SCI 全稿）、spie_a4_shell.docx（空白模板壳）
 ```
 
 ## 已知坑（测试）
@@ -128,12 +134,14 @@ paper/word/             Word 版：IWACCE2027_agent_placement.docx（SPIE A4 单
   估计 7.9 页）：I 引言、II 相关工作（14 篇文献，全部实引）、III 判据、IV 测试台与预注册、V 结果、
   VI X4 审计、VII 讨论（结论+设计规则+威胁）、VIII 结论、Compliance and Disclosure、参考文献。
   **待办：作者栏、资助/利益冲突措辞（文件内 TODO 注释）、按 IWACCE 官方模板核对格式、过一遍英文润色。**
-- **Word 版已生成**（`paper/word/IWACCE2027_agent_placement.docx`，SPIE A4 单栏模板：Times 10 pt 正文、16 pt 题名、
-  9 pt 图表注、0.5 pt 书脊线表格）：与 LaTeX 同源（同一批 sections/tables/figures），546 个行内/行间公式为
-  原生 Word 公式（OMML，经 Word 自带 omml2mathml.xsl 往返校验全部通过），5 图按 15.2/9.6 cm 嵌 300 dpi PNG，
-  4 表加 keepNext 不跨页。与 .tex 的两处排版差异：式 (4) 的箭头条件改为括注 `(ω_cT_c=0.3)`、式 (6) 去框；
-  参考文献按首引顺序重排（brown2020 提前到 [5]，与 .tex 同步修正）。
-  校样 `paper/word/proof.html`（Chromium 打印）13–14 页——单栏 A4 下正文 6.8k 词偏长，若会议有 8 页上限需压缩。
+- **Word 全稿已生成**（`paper/word/IWACCE2027_agent_placement_full.docx`，SPIE A4 单栏）：546 个行内/行间公式
+  为原生 Word 公式（OMML，经 omml2mathml.xsl 往返校验全通过），5 图、4 表；校样 13–14 页（单栏太长，不能投会议）。
+- **会议精简稿已生成（2027-01-02）**：原稿封存为 `paper/`（tag `sci-full-v1`，留给 SCI），
+  另建 `paper/conf/`（7 节、3.5k 词、2 图 2 表）→ `paper/word/IWACCE2027_agent_placement.docx`，
+  HTML 校样 **7 页**（末页留白约 5 行）。相对全稿删了图 2（时延 CDF/腿分解）、图 3（输出长度斜坡）、
+  图 5（因子对比）、表 3（因子块）、表 4（X4 分层审计）——相应数值全部留在正文；
+  表 1 改为 L1–L3 | L4–L6 两联；图 4 变图 2（放在 5.5 之后，为填页）；合规压成一段；
+  P1–P4 压成一段；摘要 209 词。构建/检查脚本多了一个可选的「源目录」参数（`conf`）。
 - 图表口径注意：图 3 标的是 1800 样本 pooled OLS（a=417, b=1.49, R²=0.691），9 点 run-level 拟合为
   a=399, b=1.41（正文作稳健性检查）；U 拟合 873+2.93N_out，底噪 1.75 s（旧口述 890/1.78 为不同加权）。
 - 冒烟已验证（数据入 /tmp，不进论文）：N1 中继 1 条连接 49 块、扣留 1 块；L2 加载 100 Hz 写 + 8 订阅 ≈500–900 通知/s；
