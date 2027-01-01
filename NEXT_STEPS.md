@@ -65,6 +65,22 @@ lsof -i :1883 | head -3   # 有 LISTEN 才算 broker 活着
 
 ---
 
+## 块 R2 — X3 细化补充（3 条命令，< 1 分钟，免费，仅稳健性附注）
+
+块 R 的粗网格在 δ=4 处被"尾段 RMS>0.10、扰动后仅 18 T_c"的告警线跨过，导致 τ=3 记为 4.0、τ=1/10 记为 5.0
+（protocol §6.5）。本块用细网格 + 长窗（400 T_c）把真实崩溃边界测出来，**不替换正式 X3**。
+
+```bash
+.venv/bin/python scripts/run_plant_sweep.py --tau 1  --seeds 30 --n-tc 400 --deltas 3.5,3.75,4,4.25,4.5,4.75,5,5.25
+.venv/bin/python scripts/run_plant_sweep.py --tau 3  --seeds 30 --n-tc 400 --deltas 3.5,3.75,4,4.25,4.5,4.75,5,5.25
+.venv/bin/python scripts/run_plant_sweep.py --tau 10 --seeds 30 --n-tc 400 --deltas 3.5,3.75,4,4.25,4.5,4.75,5,5.25
+```
+
+**回报**：每条一行 `run_id 尾号 + delta_crit_empirical + δ=3.5…5.25 的 fail% 行`。
+**预期**：τ=1 → 5.0、τ=3 → 4.75、τ=10 → 4.5（与 §6.5(b) 的离散 PM 顺序一致）；不因数值不同而重跑。
+
+---
+
 ## 块 B — 基础 6 格在清洁树重跑（6 条命令，12–14 分钟，**同一 2 h 窗口**）
 
 旧六格中 2 格是脏树（`git_dirty: true`）。整组重跑取干净证据；旧六格**不删不进表**（标 superseded）。
