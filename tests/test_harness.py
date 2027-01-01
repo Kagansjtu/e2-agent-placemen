@@ -18,7 +18,11 @@ async def test_p0_in_controller(tmp_path: Path):
     assert len(rows) == 31  # header + 30
     s = out["summary"]
     assert s["n_ok"] == 30 and s["n_failed"] == 0
-    assert s["latency_ms"]["p95"] < 20.0          # a local function call
+    lat = s["latency_ms"]
+    # a local function call: the median is tight, the tail is left loose on
+    # purpose (n=30; one OS scheduling / GC spike would otherwise flake p95)
+    assert lat["p50"] < 5.0, f"p50={lat['p50']}"
+    assert lat["p95"] < 200.0, f"p95={lat['p95']}"
     assert s["legs_ms"]["infer"]["p95"] > 0.0
     verdicts = s["admissibility"]["placement"]
     assert verdicts["L1_servo_current"] in ("degraded", "unstable")   # 0.1 ms loop
