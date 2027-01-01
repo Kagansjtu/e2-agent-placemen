@@ -1,0 +1,40 @@
+\section{An Audit of a Machine-Tool Hierarchy}\label{sec:audit}
+
+P4 claims that real production hierarchies already sit on the correct side of
+the line. To test it we audit, in anonymised form, the hierarchy of a Chinese
+machine-tool builder that publicly describes a three-tier
+``brain--cerebellum--execution'' architecture: models in a cloud tier plan,
+quote and diagnose; an edge tier adapts process strategy; the machine controller
+keeps interpolation, drive loops and fast thermal protection. No enterprise
+name, product figure or production number appears here, and no proprietary data
+is used; the mapping is built from public descriptions and standard
+machine-tool practice.
+
+Table~\ref{tab:case} lists six tiers, each assigned to the loop class that
+matches the period at which its decision is consumed, and applies the measured
+latency of the two representative runs of Table~\ref{tab:matrix}---cloud
+\texttt{892acda0-s0} ($\Tmin=1985$~ms) and rule \texttt{537eb793-s0}
+($\Tmin=10.6$~ms)---to that period via \eqref{eq:zones}. The audit has exactly two inputs---the tier-to-decision
+mapping and the measured agent latencies. It does not measure the enterprise's
+own response times; it asks what would happen if the measured agents were
+placed at each tier.
+
+\input{tables/table4_case_x4}
+
+The result reproduces the architecture. A cloud agent is admissible at the two
+upper tiers (L6, L5: $A$), degraded at the compensation tier (L4: $D$), and
+unstable at the thermal-guard, interpolation and servo tiers (L3--L1: $U$). A
+deterministic rule agent on the broker path is admissible down to L4 and
+degraded at L3 and L2, becoming unstable only at the drive. The boundary between
+the tiers the architecture calls ``brain'' or ``cerebellum'' and the tiers it
+calls ``execution'' is exactly the boundary between the classes where the
+measured cloud agent is admissible and those where it is not. In the terms of
+P4, all six tiers are consistent ($6/6=100\%$ against a threshold of $90\%$),
+and no tier assigned an LLM-type function closes a loop with $\Tc<1$~s.
+
+Three qualifications keep the claim within its evidence. This is a documentary
+audit: it shows that the described placement is the one the measured latencies
+permit, not that the enterprise derived it from a phase margin, and not that its
+models are LLM agents of the class we measured. It cannot exclude an LLM hidden
+inside a fast loop; such a case would falsify P4 and would not be visible from
+the outside. And it says nothing about the quality of the decisions, only about whether they can arrive in time. Within those limits the consistency is informative: the ``brain--cerebellum--execution'' vocabulary is, from the timing point of view, a stratification by loop period, and the tier split reached by engineering intuition coincides with the line the criterion draws from a phase budget.

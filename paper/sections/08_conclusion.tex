@@ -1,0 +1,15 @@
+\section{Conclusion}\label{sec:conclusion}
+``An agent for real-time control'' is not a property of the agent; it is a
+relation between the agent's latency distribution and the period of the loop it
+closes. We made that relation explicit---$\Ucrit=L_{95}+3\sigma\le0.5\,\Tc$ from
+a $9^\circ$ phase budget, a three-zone verdict, and a simulated boundary that
+shows the design line is conservative by an order of magnitude---and measured
+it on a pre-registered bench. A deterministic controller-side function passes in
+every loop class; a current cloud LLM agent passes only at $2$~s and slower, not
+because of the network ($0.5\%$ of its latency) but because of an inference floor
+that no output length removes. If agents are to move closer to the metal, the
+lever is the serving stack and the split of a decision between a slow model and
+a fast guard. Two extensions follow: an on-host small model and a multi-host
+deployment would extend the ladder downwards, and both reduce to the same two
+numbers a machine builder can obtain in an afternoon---the $\Tmin$ of the agent
+and the periods of its loops.

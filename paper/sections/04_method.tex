@@ -1,0 +1,126 @@
+\section{Testbed and Pre-Registered Design}\label{sec:method}
+
+\subsection{Testbed and decision paths}
+All measurements run on one host (Apple~M2, 8~GB unified memory, macOS~27.0.1,
+Python~3.13.12), so every timestamp comes from the same monotonic clock. The
+controller side is an OPC UA server \cite{iec62541} (\texttt{asyncua}~3.0.1),
+the agent side an OPC UA client, the message bus MQTT \cite{oasis2019mqtt}
+(\texttt{amqtt}~0.12.2 broker, \texttt{aiomqtt}~2.5.1 client) reached through a
+bridge that mirrors the trigger and action nodes. Three paths isolate the cost
+of transport:
+\begin{itemize}\itemsep1pt
+\item \textbf{P0 (in-process).} The controller calls \texttt{agent.decide()}
+directly: no serialisation, no bus, no network. The floor for a decision
+function that lives inside the controller.
+\item \textbf{P1 (one hop).} The controller writes a trigger node; the client
+polls at $0.5$~ms, decides, writes the action node; $t_{\text{commit}}$ is taken
+when the write returns.
+\item \textbf{P2 (full stack).} Server $\rightarrow$ bridge $\rightarrow$ MQTT
+broker $\rightarrow$ agent $\rightarrow$ broker $\rightarrow$ bridge
+$\rightarrow$ server, the controller seeing the action after a $0.5$~ms poll.
+Only real-broker runs (\texttt{bus\_mode=broker}) enter this paper; in-process
+bus runs are pipeline tests and are flagged.
+\end{itemize}
+The $0.5$~ms tick is an upper bound of that size on the detect and commit legs;
+the numbers in Sec.~\ref{sec:results} should be read as such, not as an
+optimised lower bound.
+
+\subsection{Agent classes}
+\textbf{A0 (deterministic rule).} A proportional policy
+$u=\operatorname{clip}(0.02\,e_{\mu m},-1,1)$ on the thermal error: no state, no
+model, no allocation. It is the control for the claim that the criterion is about latency, not about ``AI''.
+
+\textbf{A2 (cloud LLM).} A chat completion from a commercial OpenAI-compatible
+endpoint (\texttt{deepseek-flash}): system prompt asking for a strict-JSON
+feed-override correction ($\approx124$ prompt tokens), the observation as a JSON
+object (\texttt{err\_um}, \texttt{y\_um}, \texttt{sp\_um}, \texttt{rpm}), JSON
+response mode, temperature $0.2$, cap $16$ output tokens in the baseline blocks
+($384$ in the length block). Thinking mode is switched off at the provider and
+the returned reasoning-token count is zero; without the switch the same prompt
+yields second-scale replies. Replies are parsed tolerantly (JSON, then a numeric
+regex); an unparseable reply is recorded as a failed action, not dropped. Three
+warm-up calls per run are discarded. The endpoint does not honour a seed parameter, so
+replicates $r=0,1,2$ are independent re-runs of the same configuration; the
+protocol versions the semantics of this field explicitly.
+
+\textbf{A1 (on-host small model) was not run.} It was removed from scope before
+the formal blocks (protocol~v1.3) and is treated as a limitation in
+Sec.~\ref{sec:discussion}; the cloud numbers are not claimed to transfer to edge
+models.
+
+\subsection{Factors, blocks and sample sizes}
+Six factors are crossed fractionally: path
+A~$\in\{$P0, P1, P2$\}$; agent B~$\in\{$A0, A2$\}$; load
+C~$\in\{$L0, L1, L2$\}$; fault D~$\in\{$N0, N1$\}$; output length E (three
+arms); replicate F ($r\in\{0,1,2\}$). The blocks are a deterministic baseline
+(A0: P0, P1 and P2 with $n=1000$ each, P1 under L1 with $n=200$), a cloud
+baseline (A2 on P1 and P2, three replicates of $n=200$), a length block (A2 on
+P2, $3\times3$ runs of $n=200$) and a factor block (A2 on P2, six runs of
+$n=200$ in one two-hour window). In total $7{,}400$ decisions enter the reported
+results; no reported decision timed out or failed to parse.
+
+Sample sizes follow from the width of a percentile interval. For the
+right-skewed distributions observed here, a percentile bootstrap of the 95th
+percentile has a relative half-width of roughly $20$--$25\%$ at $n=200$ and
+$8$--$10\%$ at $n=1000$; cloud blocks therefore use $n=200$ with three
+replicates ($n=600$ pooled), deterministic blocks $n=1000$. Intervals are
+reported as widths, not dissolved into ``the sample is large enough''.
+
+Because the cloud endpoint's latency drifts with provider load, each cloud block
+runs inside one two-hour window, replicates are interleaved across paths so that
+drift cannot masquerade as a path effect, and the factor block carries its own
+same-window controls. Drift is reported rather than hidden: one baseline run is
+about $8\%$ slower than its five siblings (quartile medians
+$430/485/453/439$~ms, a run-level shift, not a mid-run step) and stays in the
+table.
+
+\subsection{Robustness factors, implemented in user space}
+\textbf{Load (C).} A separate process writes three telemetry nodes at $100$~Hz
+(L1); for L2 it also opens \emph{eight independent OPC UA subscriptions}, one
+monitored item each, each requesting a $1$~kHz publishing interval. What the
+host sustained is reported: L1 delivered $100.0$~Hz; L2 delivered $98.1$~Hz of
+telemetry plus $494.7$ and $494.2$ notifications/s. The Python server could not
+deliver the requested $8{,}000$ notifications/s; the delivered rate is the
+treatment and is not extrapolated.
+
+\textbf{Network fault (D).} Kernel-level delay or loss injection needs root,
+unavailable to a non-interactive run. Instead of claiming an injection we could
+not perform, N1 is a user-space HTTP CONNECT relay on localhost: each burst pays
+one one-way delay of $\text{RTT}/2$ (a request--response pair pays $50$~ms) and
+$1\%$ of chunks are held for $200$~ms before release. The relay neither tears
+down connections nor collapses congestion windows, so its tail is a lower bound
+on a real lossy path. Manifests record
+\texttt{fault\_injection=userspace-tcp-relay}; the N1 run passed $878$ chunks
+and held $5$ ($0.57\%$).
+
+Judgement rules were fixed before the factor block ran. The injection is
+\emph{effective} if
+$\Delta p_{50}=p_{50}(\text{N1})-\overline{p_{50}(\text{N0})}$ lies in
+$[30,150]$~ms and is not smaller than the difference between the two N0
+controls; the verdict is \emph{invariant} if the band letters are unchanged and
+$\Tmin$ moves by less than $10\%$ of the N0 mean. If the controls differ by at
+least $\Delta p_{50}$ the result is reported as indistinguishable, not as ``no
+effect''.
+
+\subsection{Closed-loop simulation (X3)}
+A single loop is simulated in normalised time: plant $G(s)=1/(\tau s+1)$ with
+$\tau/\Tc\in\{1,3,10\}$, PI with $T_i=\tau$ and gain set by
+$|\mathcal{L}(j\omega_c)|=1$ at $\omega_c\Tc=0.3$, actuator saturation
+$|u|\le2$, and a delay resampled every period as
+$\dlt_i=\max(0,\dlt+jz_i)$, $z_i\sim\mathcal{N}(0,1)$ truncated at $\pm3$,
+$j\in\{0,0.1,0.2,0.4\}$. A step is applied at $10\,\Tc$, a load disturbance at
+$110\,\Tc$, the run lasts $160\,\Tc$; a seed is unstable if the tail RMS error
+exceeds $10\%$ of the set point. The coarse grid
+$\dlt\in\{0,0.25,0.5,1,1.5,2,2.5,3,4,5,6\}$ uses 30 seeds per point; a fine grid
+$\dlt\in[3.5,5.25]$ in steps of $0.25$ with a $400\,\Tc$ horizon refines the
+boundary. With $j=0$ the only random term vanishes and the 30 seeds coincide, so
+those rows are deterministic and are labelled as such.
+
+\subsection{Provenance and reporting rules}
+Each run writes an immutable directory: the manifest (configuration hash, git
+commit and clean/dirty flag, host, versions, bus mode, load and fault settings,
+the \emph{effective} agent configuration), the raw per-sample file (four
+timestamps, three legs, tokens, parse status, timeouts) and a summary (quantiles
+with bootstrap intervals, leg shares, verdicts per class). The run identifier encodes UTC time, configuration hash and replicate. Runs from a dirty tree are excluded: once, in the first cloud block, which was re-measured in full rather than patched. All tables and figures are generated by
+a script from the summaries, and the per-point mapping to run identifiers is
+archived, so every number is traceable to one directory and one field.

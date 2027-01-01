@@ -1,0 +1,58 @@
+\section{Related Work}\label{sec:related}
+
+\subsection{Agents in IIoT: from analytics to control}
+Cyber-physical manufacturing and Industry~4.0 reference architectures place
+computation at several levels of the automation pyramid
+\cite{monostori2016,zhong2017,iec62264}, and the upper levels have long been
+described in agent terms. What is new is the proposal to move from monitoring
+and analytics to \emph{closed-loop} action. Petchiappan \emph{et al.}
+\cite{petchiappan2026} give the clearest recent statement: AI agents that
+monitor, evaluate and act on production processes in real time, using machine
+learning, reinforcement learning and language models, with decision automation
+replacing fixed criteria. The framework is an architecture with a narrative
+evaluation; no decision is timed and no loop period is named. The capability
+that makes such proposals plausible---a pretrained language model
+\cite{brown2020} that plans, calls tools and returns a structured action
+\cite{yao2023react,wei2022cot}---is purchased at a latency of hundreds of
+milliseconds to seconds, which is exactly the quantity the proposals leave
+unmeasured. Reviews of industrial agents report accuracy and model size;
+latency is a single number from a single benchmark rather than a distribution
+tied to a deadline. Our contribution is not a new architecture but the missing
+measurement discipline: a deadline that comes from the loop, a tail-aware
+statistic, and evidence about which loops survive it.
+
+\subsection{Delay, phase and sampling}
+The effect of delay on feedback is classical: in a loop designed with phase
+margin, a pure delay $L$ at the crossover frequency costs $\omega_c L$ radians,
+the essence of the delay-margin argument \cite{astrom1995}, and in sampled
+implementations the zero-order hold adds roughly half a sample of effective lag
+\cite{franklin1998}. We use this argument in its simplest form: with the
+integral time tuned to cancel a first-order lag, the loop behaves as an
+integrator and the phase margin is affine in normalised delay
+(Sec.~\ref{sec:criterion}). No new control theory is claimed; what is new is
+the operationalisation---the abstract bound becomes a rule on a measured
+distribution $(L_{95},\sigma)$, and its conservatism is quantified by
+simulation rather than asserted. We also keep the distinction the classical
+literature makes between a \emph{design} guard and an instability threshold:
+the simulation locates both and measures the gap.
+
+\subsection{Tails and token economics}
+Two systems facts set the scale. First, tail latency is not the mean writ
+large: in large services a small fraction of slow responses dominates any
+request that depends on many of them, and the centiles rather than the average
+are the engineering object \cite{dean2013tail}. A control loop is the extreme
+case, a deadline system in which a late answer is not averaged with the others
+but arrives late. Second, LLM latency is not a constant: transformer decoding
+is sequential and memory-bandwidth bound, so the cost of a reply grows with the
+number of tokens generated \cite{vaswani2017,pope2023}, and serving work can
+lower the per-token cost but not remove the prefill and the queueing in front
+of it. We make the second fact operational in a way that is adversarial to our
+own claim: instead of treating a configured token cap as the length, we vary
+the \emph{measured} content of the reply by instruction and regress on the
+measured token count. This matters because a cap is an upper bound: with the
+cap at 64 tokens the model still returned a 10-token object
+(Sec.~\ref{sec:method}), so a plot against the cap would have produced a
+spurious flat line.
+
+\subsection{What this paper adds}
+The work closest to ours, \cite{petchiappan2026}, poses the problem qualitatively; we keep the problem statement and replace the narrative evidence with a deadline criterion, a pre-registered measurement of real agent classes, a closed-loop validation of the criterion's conservatism, and an audit of an existing hierarchy. We reuse none of its numbers: its tables are illustrative, and only timed, traceable measurements should carry such claims.

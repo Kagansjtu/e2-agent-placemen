@@ -1,4 +1,4 @@
-**Same-window factor block (all runs P2, broker, $n=200$, one 2 h window). Baseline: mean of the two N0 runs ($T_{c,\min}=2006$ ms). L in ms.**
+**Same-window factor block (cloud, P2, broker, $n=200$); $L$ in ms; baseline is the mean of the two N0 runs ($T_{c,\min}=2006$ ms).**
 
 | run | id | $\Delta L_{50}$ | $L_{50}$ | $L_{95}$ | $\sigma$ | $L_{99}$ | $T_{c,\min}$ | $\Delta T_{c,\min}$ | bands | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|

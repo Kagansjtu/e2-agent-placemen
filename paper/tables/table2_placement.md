@@ -1,4 +1,4 @@
-**Placement matrix. $L$ in ms; $T_{c,\min}=(L_{95}+3\sigma)/\alpha$; bands follow the rule ($\alpha=0.5$, $\delta_{crit}=4$) over classes L1--L6 (A admissible, D degraded, U unstable).**
+**Placement matrix. $L$ in ms; $T_{c,\min}=(L_{95}+3\sigma)/\alpha$; band letters A/D/U follow the three-zone rule of Sec.~III over classes L1--L6.**
 
 | agent | path | bus | run | $n$ | $L_{50}$ | $L_{95}$ | $\sigma$ | $T_{c,\min}$ (ms) | bands |
 |---|---|---|---|---|---|---|---|---|---|

@@ -1,4 +1,4 @@
-**X4 audit of one machine-tool builder's three-tier hierarchy (brain--cerebellum--execution), anonymised. Columns A2/A0 give the verdict of each measured agent class on that tier's period (A admissible, D degraded, U unstable); cloud $T_{c,\min}=1985$ ms, rule $T_{c,\min}=10.6$ ms.**
+**X4 audit of a six-tier machine-tool hierarchy (anonymised): verdicts of the two measured agent classes on each tier's period (A/D/U); cloud $T_{c,\min}=1985$ ms, rule $T_{c,\min}=10.6$ ms.**
 
 | tier (anonymised) | class | $T_c$ (ms) | decision | A2 cloud | A0 rule |
 |---|---|---|---|---|---|

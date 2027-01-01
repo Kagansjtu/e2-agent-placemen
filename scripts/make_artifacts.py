@@ -649,11 +649,13 @@ def _md_table(path: Path, header, rows, caption: str):
     path.write_text("\n".join(lines) + "\n")
 
 
-def _tex_table(path: Path, header, rows, caption: str, label: str, col_spec: str):
+def _tex_table(path: Path, header, rows, caption: str, label: str, col_spec: str,
+               wide: bool = False):
     def esc(x: str) -> str:
         return x.replace("_", "\\_").replace("%", "\\%").replace("&", "\\&")
+    env = "table*" if wide else "table"
     out = [
-        "\\begin{table}[t]",
+        "\\begin{%s}[t]" % env,
         "\\centering",
         "\\caption{%s}" % caption,
         "\\label{%s}" % label,
@@ -665,7 +667,7 @@ def _tex_table(path: Path, header, rows, caption: str, label: str, col_spec: str
     ]
     for r in rows:
         out.append(" & ".join(esc(c) for c in r) + " \\\\")
-    out += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
+    out += ["\\bottomrule", "\\end{tabular}", "\\end{%s}" % env, ""]
     tex = path.with_suffix(".tex")
     tex.write_text("\n".join(out))
     _md_table(tex.with_suffix(".md"), header, rows, "**%s**" % caption)
@@ -690,11 +692,7 @@ def fmt_ms(x: float) -> str:
 
 
 def fmt_tc(ms: float) -> str:
-    if ms < 1:
-        return "%.1f" % ms
-    if ms < 1000:
-        return "%g" % ms
-    return "%.0f" % ms
+    return "%g" % ms
 
 
 def short(rid: str) -> str:
@@ -702,26 +700,23 @@ def short(rid: str) -> str:
 
 
 def table1():
-    names = {
-        "L1_servo_current": ("current / velocity servo", "10 kHz", "drive current loop"),
-        "L2_interpolation": ("position interpolation", "1 kHz", "servo following error"),
-        "L3_thermal_fast": ("spindle thermal guard", "100 Hz", "thermal safety pause"),
-        "L4_thermal_comp": ("thermal compensation", "1 Hz", "compensation update"),
-        "L5_adaptive_process": ("adaptive process", "0.1 Hz", "feed override / tool wear"),
-        "L6_scheduling": ("production scheduling", "1/min", "re-planning"),
-    }
+    rows_spec = [
+        ("L1_servo_current", "10 kHz", "servo current loop"),
+        ("L2_interpolation", "1 kHz", "position interpolation"),
+        ("L3_thermal_fast", "100 Hz", "spindle thermal guard"),
+        ("L4_thermal_comp", "1 Hz", "thermal compensation"),
+        ("L5_adaptive_process", "0.1 Hz", "adaptive process"),
+        ("L6_scheduling", "1/min", "production scheduling"),
+    ]
     rows = []
-    for k in BANDS:
-        nm, rate, ex = names[k]
+    for k, rate, role in rows_spec:
         tc_ms = LOOP_CLASSES[k] * 1e3
-        rows.append([k.split("_")[0], fmt_tc(tc_ms), rate, nm, ex,
+        rows.append([k.split("_")[0], fmt_tc(tc_ms), rate, role,
                      fmt_tc(ALPHA_DESIGN * tc_ms)])
     _tex_table(OUT_TAB / "table1_loop_classes",
-               ["class", "$T_c$ (ms)", "rate", "role", "example decision",
-                "$\\alpha T_c$ (ms)"],
-               rows, "On-loop classes used throughout the paper. An agent retained in a loop "
-                     "may spend at most $\\alpha T_c$ of it, $\\alpha=0.5$.",
-               "tab:loops", "lllllr")
+               ["class", "$T_c$ (ms)", "rate", "role", "$\\alpha T_c$ (ms)"],
+               rows, "Loop classes and the per-cycle budget $\\alpha T_c$ ($\\alpha=0.5$).",
+               "tab:loops", "llllr")
 
 
 def table2():
@@ -753,9 +748,8 @@ def table2():
                ["agent", "path", "bus", "run", "$n$", "$L_{50}$", "$L_{95}$", "$\\sigma$",
                 "$T_{c,\\min}$ (ms)", "bands"],
                rows, "Placement matrix. $L$ in ms; $T_{c,\\min}=(L_{95}+3\\sigma)/\\alpha$; "
-                     "bands follow the rule ($\\alpha=0.5$, $\\delta_{crit}=4$) over classes "
-                     "L1--L6 (A admissible, D degraded, U unstable).",
-               "tab:matrix", "llllrrrrrl")
+                     "band letters A/D/U follow the three-zone rule of Sec.~III over classes L1--L6.",
+               "tab:matrix", "llllrrrrrl", wide=True)
 
 
 def table3():
@@ -782,10 +776,9 @@ def table3():
     _tex_table(OUT_TAB / "table3_factors",
                ["run", "id", "$\\Delta L_{50}$", "$L_{50}$", "$L_{95}$", "$\\sigma$",
                 "$L_{99}$", "$T_{c,\\min}$", "$\\Delta T_{c,\\min}$", "bands", "verdict"],
-               rows, "Same-window factor block (all runs P2, broker, $n=200$, one 2 h window). "
-                     "Baseline: mean of the two N0 runs ($T_{c,\\min}=%.0f$ ms). "
-                     "L in ms." % base_t,
-               "tab:factors", "llrrrrrrrll")
+               rows, "Same-window factor block (cloud, P2, broker, $n=200$); $L$ in ms; "
+                     "baseline is the mean of the two N0 runs ($T_{c,\\min}=%.0f$ ms)." % base_t,
+               "tab:factors", "llrrrrrrrll", wide=True)
 
 
 def table4():
@@ -813,13 +806,11 @@ def table4():
     _tex_table(OUT_TAB / "table4_case_x4",
                ["tier (anonymised)", "class", "$T_c$ (ms)", "decision",
                 "A2 cloud", "A0 rule"],
-               rows, "X4 audit of one machine-tool builder's three-tier hierarchy "
-                     "(brain--cerebellum--execution), anonymised. Columns A2/A0 give the "
-                     "verdict of each measured agent class on that tier's period "
-                     "(A admissible, D degraded, U unstable); cloud $T_{c,\\min}=%s$ ms, "
-                     "rule $T_{c,\\min}=%s$ ms."
+               rows, "X4 audit of a six-tier machine-tool hierarchy (anonymised): verdicts "
+                     "of the two measured agent classes on each tier's period (A/D/U); "
+                     "cloud $T_{c,\\min}=%s$ ms, rule $T_{c,\\min}=%s$ ms."
                      % (fmt_tmin(t_min_ms(*cloud)), fmt_tmin(t_min_ms(*rule))),
-               "tab:case", "llllcc")
+               "tab:case", "llllcc", wide=True)
 
 
 def main():

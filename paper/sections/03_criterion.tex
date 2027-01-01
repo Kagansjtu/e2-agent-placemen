@@ -1,0 +1,131 @@
+\section{A Placement Criterion}\label{sec:criterion}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_criterion.pdf}
+\caption{The placement criterion. (a)~Continuous-time phase margin of a loop
+whose PI zero cancels the plant pole ($T_i=\tau$) against normalised latency
+$\dlt=L/\Tc$: $\mathrm{PM}=90^\circ-17.19^\circ\dlt$, analytic instability at
+$\dlt^*=5.236$; shaded are the design region $\dlt\le\alpha=0.5$ and the band in
+which the simulated loop is unstable for every seed (X3b). (b)~Measured
+$\Tmin$ for four deterministic arms and one loaded arm against the six loop
+classes; shading applies the three-zone rule, letters are verdicts (A, D, U).}
+\label{fig:criterion}
+\end{figure*}
+
+\subsection{Timing model}
+Four timestamps are taken on one host's monotonic clock for every decision:
+$t_{\text{trigger}}$ when the controller issues the request,
+$t_{\text{detect}}$ when the agent has seen the observation, $t_{\text{decide}}$
+when the decision has been computed, and $t_{\text{commit}}$ when the action is
+visible to the controller. The decision latency is the sum of three legs,
+\begin{equation}
+L \;=\; \underbrace{(t_{\text{detect}}-t_{\text{trigger}})}_{\text{detect}}
++ \underbrace{(t_{\text{decide}}-t_{\text{detect}})}_{\text{infer}}
++ \underbrace{(t_{\text{commit}}-t_{\text{decide}})}_{\text{commit}} .
+\label{eq:legs}
+\end{equation}
+The split separates what an integrator can buy (protocols, brokers, networks)
+from what it cannot (computation), and thus answers the question a machine-tool
+designer actually asks: \emph{if we ripped out the broker, would the agent fit?}
+
+A run of $n$ decisions is summarised by its quantiles
+$L_{50},L_{95},L_{99}$ and standard deviation $\sigma$ (ddof$=1$), with
+percentile-bootstrap intervals, and by the design upper bound
+\begin{equation}
+\Ucrit \;=\; L_{95} + 3\sigma .
+\label{eq:U}
+\end{equation}
+The percentile alone ignores the tail that jitter and queueing produce, the
+$\sigma$ term alone ignores location; their sum is deliberately conservative
+(Sec.~\ref{sec:results-baseline} shows a broker run in which the two terms are
+equal), and it is what the criterion bounds.
+
+\subsection{From phase margin to a deadline}
+Let the channel the agent corrects be first order, $G(s)=1/(\tau s+1)$, controlled
+by a PI element $C(s)=k_p\big(1+1/(sT_i)\big)$, with the decision arriving as a
+pure delay $L$. Choosing the integral time to cancel the plant pole,
+$T_i=\tau$---a standard tuning for a lag-dominated process \cite{astrom1995}---gives
+\begin{equation}
+C(s)G(s)=\frac{k_p(1+1/(s\tau))}{\tau s+1}=\frac{k_p}{\tau s},
+\label{eq:cancel}
+\end{equation}
+so the loop behaves as an integrator with crossover $\omega_c=k_p/\tau$ and
+\begin{equation}
+\mathrm{PM}(\dlt)=90^\circ-\frac{180^\circ}{\pi}\,\omega_c\Tc\,\dlt
+\;\xrightarrow[\;\omega_c\Tc=0.3\;]{}\;90^\circ-17.19^\circ\,\dlt ,
+\label{eq:pm}
+\end{equation}
+where $\dlt=L/\Tc$. Two facts are easy to misread and worth stating. The
+instability point $\dlt^*=\pi/(2\omega_c\Tc)=5.236$ does not depend on $\tau$:
+the cancellation removes the lag from the loop and $\tau$ only sets $k_p$.
+And the phase cost of latency is linear in normalised delay, so a deadline is a
+phase budget:
+\begin{equation}
+L\le \frac{\Delta\varphi}{\omega_c\Tc}\,\Tc \;\equiv\; \alpha\,\Tc .
+\label{eq:alpha}
+\end{equation}
+With $\omega_c\Tc=0.3$, the budgets $\Delta\varphi=5.7^\circ$, $9^\circ$ and
+$11.5^\circ$ give $\alpha=0.33$, $0.52$ and $0.67$; we freeze the nominal
+$\alpha=0.5$ ($\approx9^\circ$, i.e.\ a $60^\circ$ loop may drop to $51^\circ$).
+The criterion is therefore
+\begin{equation}
+\boxed{\;\Ucrit \;\le\; \alpha\,\Tc\;}\qquad \alpha=0.5 .
+\label{eq:criterion}
+\end{equation}
+That \eqref{eq:criterion} is conservative is not an assumption but a measurement (Fig.~\ref{fig:criterion}a): Sec.~\ref{sec:results-x3} locates the sampled instability boundary at $4.5$--$5.0\,\Tc$, eight to ten times the design line, because sampling and the zero-order hold add about half a period of effective lag to the analytic $5.236$.
+
+\subsection{Three-zone verdict and the admissible-period floor}
+With $\dlt_{\text{design}}=\Ucrit/\Tc$ and $\dlt_{95}=L_{95}/\Tc$ (times in
+ms),
+\begin{equation}
+\text{verdict} =
+\begin{cases}
+\text{admissible}, & \dlt_{\text{design}} \le \alpha,\\
+\text{degraded},   & \dlt_{\text{design}} > \alpha \ \text{and}\ \dlt_{95} < 4,\\
+\text{unstable},   & \dlt_{95} \ge 4.
+\end{cases}
+\label{eq:zones}
+\end{equation}
+The third zone uses $L_{95}$ alone and a threshold of four periods: a loop is in
+trouble when the \emph{typical slow} decision is already four periods late, and
+four is set below the simulated boundary so that the flag is never optimistic.
+``Degraded'' is a first-class outcome, not a rounding of the other two: the
+agent misses the design guard but is not shown to destabilise the loop, and the
+remedy is a longer period or a smaller $\sigma$, not a faster network. The
+shortest admissible period is
+\begin{equation}
+\Tmin = \frac{\Ucrit}{\alpha} = 2\,\Ucrit \quad(\text{ms}),
+\label{eq:tmin}
+\end{equation}
+and an agent is admissible in class $k$ if and only if
+$\Tc^{(k)}\ge\Tmin$; the class budgets are the last column of
+Table~\ref{tab:loops}. The criterion is a \emph{timing gate} and nothing more:
+it says nothing about whether a decision is correct, safe or robust. Its claim
+is narrower and prior---an agent that fails \eqref{eq:criterion} cannot be
+rescued by a better prompt, model or broker, and an agent that passes it still
+has to pass everything else.
+
+\subsection{Four falsifiable propositions}
+\textbf{P1 (placement).} An agent may be placed inside the loop only if
+$\Ucrit\le\alpha\Tc$. \emph{Falsified if} the loop is unstable at
+$\dlt\le\alpha$ in more than $10\%$ of seeds, or stable at $\dlt\ge\dlt^*$.
+\emph{Outcome:} not falsified (Sec.~\ref{sec:results-x3}).
+
+\textbf{P2 (inference leg).} For an LLM agent $s=\text{infer}_{50}/L_{50}\ge0.8$.
+\emph{Falsified if} any LLM cell has $s<0.5$ with an interval excluding $0.8$.
+\emph{Outcome:} $s=0.990$--$0.994$, not falsified
+(Sec.~\ref{sec:results-cloud}).
+
+\textbf{P3 (output length).} $L=a+bN_{\text{out}}$ on the measured output
+length: raising $N_{\text{out}}$ from 16 to about 310 multiplies $L_{50}$ by at
+least $1.5$, with $b>0$ and a bootstrap interval excluding zero. \emph{Falsified
+if} the ratio is below $1.2$ or the interval contains zero. \emph{Outcome:}
+ratio $2.0$, slope $1.49$ $[1.44,1.55]$~ms/token
+(Sec.~\ref{sec:results-tokens}).
+
+\textbf{P4 (industrial practice).} In the audited hierarchy every decision
+carrying an LLM function sits in a loop with $\Tc\ge1$~s (consistency
+$\ge90\%$). \emph{Falsified if} one such decision is shown to close a loop with
+$\Tc<1$~s. \emph{Outcome:} consistent on six of six tiers
+(Sec.~\ref{sec:audit}).

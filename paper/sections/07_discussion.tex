@@ -1,0 +1,76 @@
+\section{Discussion}\label{sec:discussion}
+
+\subsection{What the numbers say}
+Three findings survive the checks. \emph{First, the boundary is a timing
+quantity, not an intelligence one.} The rule agent is admissible in all six
+classes in-process and in none faster than $10$~ms once it crosses a broker; the
+cloud agent is admissible only at $10$~s and above, with a median $\Tmin$ of
+$2.15$~s across six baseline runs. The gap---$0.025$~ms against $2.15$~s, some
+four orders of magnitude---is not a gap in decision quality; it is the price of
+an inference call.
+
+\emph{Second, the floor lives in the serving stack, not in the network.} The
+intercept of the length fit, $417$~ms for $L_{50}$ and $873$~ms for $\Ucrit$, is
+two to three orders of magnitude above the transport legs of the same runs
+($2$--$4$~ms); removing the broker, the MQTT hop and one OPC UA hop moves
+$\Tmin$ by $0.16\%$. This is the quantitative counterpart of P2 and it reverses
+a common expectation: for a WAN-served LLM, ``edge'' or ``5G'' arguments about
+the round trip address a negligible term. It also sets the price of progress: a
+$1.75\times$ reduction of the intercept would make the cloud agent admissible
+at L4, a $175\times$ reduction would be needed for L3, and transport can supply
+neither.
+
+\emph{Third, the tail is the deciding statistic.} Judged by $L_{50}$ alone, N1
+adds $73.9$~ms, which as a uniform shift would add $148$~ms to $\Tmin$
+($7.4\%$) and pass the invariance band; judged by \eqref{eq:criterion} it adds
+$319$~ms ($15.9\%$), because the held blocks land in the tail and because
+$L_{95}$ and $3\sigma$ are amplified by $1/\alpha=2$. The broker row makes the
+same point from the other side: at $n=100$ the rule agent would have been
+admissible at L3, at $n=1000$ it is degraded. A study that reports a mean from a
+small sample is not a conservative version of this one; it is a different and
+optimistic answer.
+
+\subsection{Design rules implied by the criterion}
+\begin{enumerate}\itemsep1pt
+\item \emph{Time first, then decide.} From at least $200$ pilot calls compute
+$L_{95}$, $\sigma$ and $\Tmin=2\Ucrit$~ms; place the agent only where
+$\Tc\ge\Tmin$. A mean alone is not usable.
+\item \emph{Do not spend latency on transport.} At $s\approx0.99$ the broker and
+the protocol are noise; spend the effort on output length, provider placement
+and queueing.
+\item \emph{Split the decision and size the sample.} A controller-side
+deterministic guard at P0 is admissible in all six classes
+($\Tmin=0.025$~ms): let the model choose a set-point or parameter at L5/L6 and a
+deterministic function enforce it at L3 and faster. An agent with $\Tmin=2$~s
+can still supervise a $10$~ms loop if it sets a parameter every $10$~s, because
+the criterion constrains the loop the decision closes, not the loop it informs.
+When $\sigma$ decides the verdict, $n=1000$ is the minimum; after any stack
+change, re-measure---the manifest, not the memory, is the record.
+\end{enumerate}
+
+\subsection{Threats to validity}
+\begin{itemize}
+\item \textbf{Single host, polled.} All timestamps share one monotonic clock and
+no cross-host claim is made; the $0.5$~ms tick bounds detect and commit from
+above, so transport legs are upper bounds, not optimised values.
+\item \textbf{One model, one day, artificial length.} All LLM numbers come from
+one endpoint in a single two-hour window with about $8\%$ run-level drift; the
+length block raises length by a padding instruction, and the slope may depend on
+prompt and model. Transfer to other vendors, days or prompt families needs its
+own baseline.
+\item \textbf{No local model.} The on-host small model was removed from scope; a
+3B on-device model may have a lower intercept and a different slope, so the
+criterion still applies but $\Tmin$ must be measured again. The cloud numbers
+are not statements about on-device inference.
+\item \textbf{Single client.} One agent runs at a time; multi-tenant serving,
+concurrent queueing and rate limits are not exercised.
+\item \textbf{Simulation.} X3 uses a first-order plant with saturation and a
+scalar delay; real machines are multi-axis and nonlinear. It supports the order
+of magnitude of the boundary and the conservatism of the design line, not the
+margin of a particular machine.
+\item \textbf{Weaker treatment than named.} The N1 relay holds and releases
+chunks without retransmission or congestion collapse, and the load generator
+delivered about $500$ notifications/s against $8{,}000$ requested; in both cases
+the effects reported are lower bounds. The six-tier audit is documentary and
+anonymised; it cannot see a hidden LLM in a fast loop.
+\end{itemize}

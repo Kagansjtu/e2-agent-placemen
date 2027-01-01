@@ -1,0 +1,198 @@
+\section{Results}\label{sec:results}
+
+\input{tables/table2_placement}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig2_latency.pdf}
+\caption{Latency distributions and leg decomposition. (a)~Empirical CDF of the
+end-to-end decision latency $L$ on a log axis (deterministic agent $n=1000$ per
+path; cloud agent three replicates pooled, $n=600$ per path); the two agent
+classes are separated by up to five decades of median latency. (b)~Stage
+medians for one run of each arm; for the rule agent the bus legs dominate and
+the decision leg ($0.004$--$0.006$~ms) is off scale, for the LLM agent the
+inference leg carries $99.0$--$99.6\%$ of $L_{50}$.}
+\label{fig:latency}
+\end{figure*}
+
+\subsection{Deterministic baseline: what a controller-side decision costs}\label{sec:results-baseline}
+Table~\ref{tab:matrix} (upper block) reports the rule agent on the three paths.
+In-process (P0), $L_{50}=0.0022$~ms, $L_{95}=0.0035$~ms, $\sigma=0.0030$~ms,
+$\Tmin=0.025$~ms: admissible in all six classes, with a factor of four in hand
+even at the $0.1$~ms current loop. This row is the control that keeps the paper
+honest: the criterion is not an argument against decisions in fast loops, it is
+an argument about \emph{latency}, and a deterministic policy has none that
+matters. What the criterion then shows is how quickly transport consumes the
+margin. Over one OPC UA hop (P1) the same decision costs $L_{50}=0.429$~ms,
+$L_{95}=0.618$~ms, $\sigma=0.102$~ms, $\Tmin=1.85$~ms and the verdict is
+$U\,D\,A\,A\,A\,A$: the current loop is unstable ($L_{95}/\Tc=6.2$),
+interpolation degraded ($\dlt_{\text{design}}=0.92$), everything slower
+admissible. Through the broker (P2) the cost is $1.908/3.207/0.705$~ms
+($L_{50}/L_{95}/\sigma$), $\Tmin=10.64$~ms, verdict $U\,D\,D\,A\,A\,A$.
+
+Two features of the broker row recur in the cloud results. The criterion is
+decided by the \emph{spread}, not the typical value: $3\sigma=2.12$~ms equals
+$L_{95}=3.21$~ms, so the $3\sigma$ term contributes $40\%$ of $\Ucrit$. And the
+verdict is a function of the sample size: in an earlier $n=100$ pilot of the
+same configuration $\sigma=0.198$~ms and $\Tmin=5.46$~ms, which would have
+placed L3 on the admissible side; with $n=1000$ the right tail (maximum
+$11.6$~ms, $L_{99}=4.55$~ms) is visible, $\sigma$ rises to $0.705$~ms, and L3
+lands at $1.06$ times the design line. The $D$ on L3 is a borderline call in
+the strict sense: the broker path is not shown to destabilise a $10$~ms loop,
+but it is no longer admissible.
+
+The fourth deterministic row adds light background load during a P1 run. The
+bench lasted a fraction of a second, so the load generator's two-second report
+window averages only $11.5$~Hz (23 writes); even so $L_{95}$ rises from $0.618$
+to $2.421$~ms and $\Tmin$ by a factor $5.1$ to $9.43$~ms. We flag it as a low-rate probe; controlled load is in Sec.~\ref{sec:results-factors}.
+
+\subsection{Cloud LLM agent: the inference leg is the loop}\label{sec:results-cloud}
+The lower block of Table~\ref{tab:matrix} reports six cloud runs, three on P1
+and three on P2. $L_{50}$ lies between $402.3$ and $448.8$~ms (mean $417.7$,
+CV $3.9\%$); $\Tmin$ between $1985$ and $2417$~ms (CV $6.8\%$); all six return
+$U\,U\,U\,D\,A\,A$. The cloud agent is admissible only from L5 ($10$~s), degraded
+at L4 ($1$~s), unstable at L3 and faster. No replicate and no cloud run
+anywhere in this study changes a single letter.
+
+The leg decomposition (Fig.~\ref{fig:latency}b) shows why. In a P1 run the
+medians are detect $1.07$~ms, infer $414.4$~ms, commit $1.17$~ms; in a P2 run
+$1.73$, $407.5$ and $2.25$~ms. The transport legs cost $2.2$~ms on P1 and
+$4.0$~ms on P2, so the inference share is $0.990$--$0.994$, supporting P2.
+Removing the broker and one OPC UA hop entirely would save at most $1.7$~ms of
+latency and about $3.4$~ms of $\Tmin$, a $0.16\%$ change, against a run-to-run
+scatter of $\pm4\%$; the median of the three P1 runs ($409.6$~ms) and of the
+three P2 runs ($416.5$~ms) differ by $1.7\%$, inside that scatter. Transport is
+not a distinguishable term, and it is not the term that decides placement:
+whatever budget is spent, it is spent between the model server receiving the
+request and returning the completion.
+
+\input{tables/table3_factors}
+
+\subsection{Output length: a linear cost with a floor}\label{sec:results-tokens}
+A token cap is an upper bound, not a length. In a pilot with the cap at $64$
+tokens the same prompt returned the same $10$-token JSON object as with the cap
+at $16$; an experiment that used the cap as the abscissa would have reported a
+flat line and refuted P3 for the wrong reason. To move the \emph{measured}
+length we append one instruction asking for a ``pad'' array listing the integers
+$1\ldots K$; the three arms use $K=1,16,100$ under the same cap ($384$) and thus
+nearly the same prompt, so the intended difference is the measured output
+length, which the endpoint reports as $16$--$17$, $61$ and $314$ tokens (median).
+
+Fig.~\ref{fig:tokens} shows nine runs. $L_{50}$ rises from $416$--$426$~ms (E0)
+to $481$--$503$~ms (E1) and $825$--$855$~ms (E2), a factor $2.0$ between
+shortest and longest arm against the $1.5$ threshold of P3. Regressing the
+pooled $1800$ samples gives $L_{50}=417+1.49\,N_{\text{out}}$~ms with $R^2=0.69$
+and a cluster-bootstrap $95\%$ interval on the slope of $[1.44,1.55]$~ms/token;
+a run-level regression over the nine points gives $399+1.41\,N_{\text{out}}$,
+predicting $422$, $485$ and $841$~ms at $N_{\text{out}}=16,61,314$, within $1\%$
+of the arm means. The two fits agree on the slope within scatter; P3 is
+supported.
+
+The intercept is the consequential quantity. The design bound is linear too,
+$U=873+2.93\,N_{\text{out}}$~ms, so at zero measured output it is already
+$873$~ms and the period floor is $\Tmin=\Ucrit/\alpha\approx1.75$~s; the
+smallest $\Tmin$ measured in any cloud run is $1.86$~s. For L4
+($\alpha\Tc=500$~ms) the agent would need a $1.75\times$ reduction of $\Ucrit$,
+for L3 ($5$~ms) a $175\times$ reduction; output length cannot help, since it can
+only move latency above the floor. Nor is the floor network latency: detect and
+commit together are $2$--$4$~ms in the same runs, three orders of magnitude
+smaller, so the intercept is the serving stack's queueing, prefill (prompt
+$\approx124$ tokens) and first-token overhead. 
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_token_ramp.pdf}
+\caption{Latency grows with the \emph{measured} output length. (a)~Each marker
+is one run (three replicates per arm, $n=200$; error bars: percentile bootstrap
+$95\%$ intervals of $L_{50}$ and of $U=L_{95}+3\sigma$); lines are fits.
+Pooled per-sample fit $L_{50}=417+1.49\,N_{\text{out}}$~ms ($R^2=0.69$, slope
+CI $[1.44,1.55]$~ms/token); design bound $U=873+2.93\,N_{\text{out}}$~ms.
+(b)~The same runs as $\Tmin$: even at zero measured output the floor is
+$1.75$~s, above the L4 limit of $1$~s.}
+\label{fig:tokens}
+\end{figure*}
+
+\subsection{Where the loop actually fails (X3)}\label{sec:results-x3}
+For a loop with the pole cancelled by the integral time, the continuous-time
+margin \eqref{eq:pm} vanishes at $\dlt^*=5.236$, independently of the plant lag.
+The simulation does not reproduce this exactly, and the discrepancy is
+informative. On the coarse grid no seed is unstable at $\dlt\le3$, all are at
+$\dlt=5$ and $6$, and at $\dlt=4$ the outcome splits the three lags (unstable
+for $\tau/\Tc=3$, stable for $1$ and $10$). Direct evaluation of the tail RMS
+explains it: at $\dlt=4$ the values are $0.093$, $0.115$ and $0.031$ against a
+$0.10$ threshold, in a window that ends $50\,\Tc$ after the disturbance while
+the loop is still decaying. The coarse grid's ``first unstable $\dlt$'' is thus
+a grid-and-threshold artefact and is not quoted as a boundary. Refining to steps
+of $0.25$ with a $400\,\Tc$ horizon removes the ambiguity
+(Fig.~\ref{fig:stability}): the unstable fraction jumps from $0$ to $1$ at
+$\dlt=5.0$ for $\tau/\Tc=1$, $4.75$ for $3$ and $4.5$ for $10$, the ordering the
+sampled loop predicts. With the zero-order hold the discrete phase margin at
+$\dlt=4$ is $15.1^\circ$, $10.2^\circ$ and $9.6^\circ$ for $\tau/\Tc=1,3,10$
+(at $\dlt=5$: $-2.9^\circ$, $-8.4^\circ$, $-8.4^\circ$), so sampling adds about
+$0.5$--$0.7\,\Tc$ of effective delay to the analytic $5.236$.
+
+Three consequences. (i)~P1 is not falsified: at $\dlt\le0.5$ no seed is
+unstable, for any lag and any $j\le0.4$. (ii)~The design line is conservative
+by $10.5\times$ relative to the analytic boundary and by at least $9\times$
+relative to the simulated one---which is what makes a
+$95$th-percentile-plus-$3\sigma$ statistic usable instead of a worst case.
+(iii)~The threshold $\dlt_{95}=4$ of \eqref{eq:zones} is a flag, not a
+prediction: it lies below the simulated boundary on purpose, so a flagged loop
+may still be stable, while an unflagged one is not claimed safe.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig4_stability.pdf}
+\caption{Simulated instability against $\dlt=L/\Tc$ (30 seeds per point;
+first-order plant, $\tau/\Tc=1,3,10$; PI with $T_i=\tau$; no jitter). The
+transition is sharp at $\dlt=4.5/4.75/5.0$ for $\tau/\Tc=10/3/1$, below the
+analytic $5.236$ because sampling and the zero-order hold add lag. Dotted line:
+continuous-time phase margin, right axis. Design line $\dlt=0.5$.}
+\label{fig:stability}
+\end{figure}
+
+\subsection{Background load and network fault: same-window contrast}\label{sec:results-factors}
+The factor block holds all but load and fault fixed (cloud agent, P2, broker,
+$n=200$, one window); Table~\ref{tab:factors} and Fig.~\ref{fig:factors} report
+it. The two N0 controls differ by $5.0$~ms in $L_{50}$ ($1.3\%$) and by $3.3\%$
+in $\Tmin$ ($2039.6$ vs $1973.1$~ms, mean $2006.4$~ms), giving the block an
+internal yardstick at the percent level.
+
+\emph{Background load.} L2---telemetry at $98.1$~Hz plus about $495$
+notifications/s from eight subscriptions---moves $\Tmin$ by $-1.0\%$ and
+$-2.8\%$ in its two replicates, inside the $\pm10\%$ band, verdict unchanged
+($U\,U\,U\,D\,A\,A$). L1 alone moves it by $+7.6\%$ ($2159.3$~ms), inside the
+band but near its edge. L1 looks heavier than L2 only if read literally: the
+two move in opposite directions and both sit within the $\pm8\%$ run-level
+drift visible across the controls and the L2 replicates. The defensible reading
+is that load at the level of a busy OPC UA server does not move the verdict for
+this agent, because it acts entirely on legs worth less than $1\%$ of $L$.
+
+\emph{Network fault.} N1 is the only condition outside the band. The injection
+is verified: $\Delta p_{50}=470.3-396.4=+73.9$~ms, inside the pre-registered
+$[30,150]$~ms window and $14$ times the N0--N0 difference; the relay held $5$
+of $878$ chunks ($0.57\%$). But $\Tmin$ rises from $2006.4$ to $2325.4$~ms,
+$+15.9\%$ relative to the control mean ($+14.0\%$ and $+17.9\%$ relative to the
+individual controls), above the $10\%$ threshold; the six letters do not move.
+
+Fig.~\ref{fig:factors}b explains the overshoot. A pure $50$~ms shift of the
+whole distribution would add $100$~ms to $\Tmin$ ($+5.0\%$); in fact $L_{95}$
+rises $103$~ms and $3\sigma$ rises $56$~ms, which after division by
+$\alpha=0.5$ become $+207$ and $+112$~ms, and the five held blocks land near
+$p_{99}$ ($1031$ vs $816$--$839$~ms in the controls). The fault acts on the
+tail, not the centre: a mechanism that holds a small fraction of chunks is
+invisible in $L_{50}$ and visible in $L_{95}+3\sigma$. Whether $+15.9\%$ is the
+whole effect of a $50$~ms RTT is not claimed; the window also contains the
+$\pm8\%$ drift, which could explain at most half of it.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig5_factors.pdf}
+\caption{Same-window factor contrast (cloud agent, P2, broker, $n=200$).
+(a)~$\Tmin$ relative to the mean of the two N0 runs of the same window (shaded:
+pre-registered $\pm10\%$ band); L2 is inside in both replicates, L1 inside at
+$+7.6\%$, N1 outside at $+15.9\%$. (b)~Decomposition of the N1 shift:
+$+103$~ms of $L_{95}$ and $+56$~ms of $3\sigma$ become $+207$ and $+112$~ms of
+$\Tmin$; a uniform $+50$~ms shift would have added only $100$~ms.}
+\label{fig:factors}
+\end{figure*}
