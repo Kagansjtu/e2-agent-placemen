@@ -13,7 +13,7 @@
 cd e2-agent-placement
 uv pip install --python .venv/bin/python -r requirements.txt   # 或 uv venv 后安装
 
-# 1) 约束检查（26 项，含 OPC UA 往返）
+# 1) 约束检查（27 项，含 OPC UA 往返）
 .venv/bin/python -m pytest -q --basetemp=.pytest_tmp
 
 # 2) 基线：控制器内规则代理（最快，先确认管道通）
