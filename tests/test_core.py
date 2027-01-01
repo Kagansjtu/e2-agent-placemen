@@ -43,6 +43,14 @@ def test_admissibility_rule_bands():
     assert rule.verdict(100.0, 20.0, 0.02) == "unstable"     # delta_p95 = 5.0
 
 
+def test_delta_crit_matches_protocol():
+    # protocol.md §4: delta_95 >= 4 is the unstable boundary (empirical 50% point)
+    r = core.AdmissibilityRule()
+    assert r.delta_crit == pytest.approx(4.0)
+    assert r.verdict(100.0, 20.0, 0.1) == "degraded"   # delta_p95 = 1.0 < 4
+    assert r.verdict(100.0, 20.0, 0.02) == "unstable"  # delta_p95 = 5.0 >= 4
+
+
 def test_design_alpha_matches_phase_budget():
     assert core.design_alpha(11.5, 0.3) == pytest.approx(0.669, abs=0.01)
     assert core.design_alpha(9.0, 0.3) == pytest.approx(0.524, abs=0.01)

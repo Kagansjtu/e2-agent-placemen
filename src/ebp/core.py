@@ -323,7 +323,7 @@ class AdmissibilityRule:
 
     alpha_safe: float = 0.5
     k_sigma: float = 3.0
-    delta_crit: float = 3.5
+    delta_crit: float = 4.0
 
     def budget_ms(self, tc_s: float) -> float:
         return self.alpha_safe * tc_s * 1e3

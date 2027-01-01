@@ -64,7 +64,7 @@ cp .env.example .env && $EDITOR .env          # 填 E2_CLOUD_KEY=sk-...
 | P0 规则代理 | ✅ 已跑 | 500 次，p50 0.0023 ms / p95 0.0035 ms |
 | P1 规则代理（OPC UA） | ✅ 已跑 | 200 次，p50 0.512 ms / p95 0.704 ms（腿和既有文献值也吻合） |
 | P2 规则代理（inproc） | ✅ 已跑 | 200 次，p50 0.792 ms / p95 0.853 ms（**inproc 标记，不可进论文**） |
-| P2 规则代理（**broker**） | ⚠️ 待装 mosquitto | 代码在，未在本机验证 |
+| P2 规则代理（**broker**） | ✅ 已跑 | n=100 broker 模式：p50 1.841 / p95 2.136 ms，T_c,min=5.46 ms（`20270101T041222672Z-ba97eb64-s0`）|
 | X3 扫频 | ✅ 已跑 | 20 seeds：解析 δ_crit=5.236，经验 4.0 |
 | A1 本地 3B | ⚠️ 待 ollama pull | 接口与 prompt 在，未在 8 GB 机器上验证 |
 | A2 云端 | ⚠️ 待 `E2_CLOUD_KEY` | 重试/超时/解析失败计数已写 |
