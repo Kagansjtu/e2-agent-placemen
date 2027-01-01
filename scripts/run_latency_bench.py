@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from ebp.agents import make_agent  # noqa: E402
+from ebp.core import load_dotenv  # noqa: E402
 from ebp.harness import BenchSpec, run_bench  # noqa: E402
 
 
@@ -46,6 +47,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    load_dotenv()  # E2_CLOUD_KEY may live in <project>/.env; real env vars win
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     agent_cfg = dict(cfg.get("agents", {}).get(args.agent, {}))
     bench_cfg = dict(cfg.get("bench", {}))

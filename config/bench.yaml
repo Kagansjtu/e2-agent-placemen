@@ -1,4 +1,5 @@
-# EBP latency bench configuration (edit, then every run records the hash of this file)
+# EBP latency bench configuration.  Every run records the hash of this file,
+# so a config change is always visible in the manifest.
 bench:
   seed: 0
   endpoint: "opc.tcp://127.0.0.1:4841/ebp/"
@@ -29,11 +30,14 @@ agents:
     timeout_s: 60.0
   cloud:
     name: "A2-cloud-llm"
-    model: "deepseek-chat"
+    model: "deepseek-flash"               # 2027 model ids: deepseek-flash | deepseek-v4-pro
     base_url: "https://api.deepseek.com/v1"
     api_key_env: "E2_CLOUD_KEY"
     max_tokens: 16
     temperature: 0.2
-    seed: 0
+    send_seed: false                      # endpoint ignores `seed`: use 3 independent replicates
+    extra_body:                           # thinking mode is ON by default -> must be disabled
+      thinking:
+        type: disabled
     timeout_s: 30.0
     max_retries: 2

@@ -170,12 +170,14 @@ class LocalLLMAgent:
 @dataclass
 class CloudLLMAgent:
     name: str = "A2-cloud-llm"
-    model: str = os.environ.get("E2_CLOUD_MODEL", "deepseek-chat")
+    model: str = os.environ.get("E2_CLOUD_MODEL", "deepseek-flash")
     base_url: str = os.environ.get("E2_CLOUD_BASE", "https://api.deepseek.com/v1")
     api_key_env: str = "E2_CLOUD_KEY"
     max_tokens: int = 16
     temperature: float = 0.2
     seed: int = 0
+    send_seed: bool = False       # most providers ignore or reject `seed`; see scripts/check_cloud.py
+    extra_body: dict[str, Any] | None = None   # provider-specific switches, e.g. {"thinking": {"type": "disabled"}}
     timeout_s: float = 30.0
     max_retries: int = 2
     _client: httpx.AsyncClient | None = field(default=None, init=False, repr=False)
@@ -190,7 +192,7 @@ class CloudLLMAgent:
         return self._client
 
     async def decide(self, obs: dict[str, float]) -> AgentResult:
-        payload = {
+        payload: dict[str, Any] = {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
@@ -198,10 +200,13 @@ class CloudLLMAgent:
             ],
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
-            "seed": self.seed,
             "response_format": {"type": "json_object"},
             "stream": False,
         }
+        if self.send_seed:
+            payload["seed"] = self.seed
+        if self.extra_body:
+            payload.update(self.extra_body)
         last_exc: Exception | None = None
         for attempt in range(self.max_retries + 1):
             try:
@@ -215,6 +220,11 @@ class CloudLLMAgent:
                 action, note = parse_action(text)
                 out_t = int(usage.get("completion_tokens") or 0)
                 in_t = int(usage.get("prompt_tokens") or 0)
+                reasoning = int((usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
+                if reasoning:
+                    # thinking mode left on: the latency is no longer a small controller
+                    # agent's latency.  Keep the sample but make it visible in note_counts.
+                    note = f"{note}|reasoning_tokens={reasoning}"
                 if action is None:
                     return AgentResult({"feed_override": 0.0}, out_t, in_t, ok=False, note=note)
                 return AgentResult(action, out_t, in_t, ok=True, note=note)

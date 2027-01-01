@@ -33,6 +33,30 @@ SCHEMA_VERSION = "ebp-1.0"
 # --------------------------------------------------------------------------- #
 
 
+def load_dotenv(path: str | Path | None = None) -> dict[str, str]:
+    """Minimal .env reader (KEY=VALUE, '#' comments).  Never overrides real env vars.
+
+    Default location is <project_root>/.env, which is git-ignored: the API key
+    must never enter a commit or a run manifest.
+    """
+    p = Path(path) if path else Path(__file__).resolve().parents[2] / ".env"
+    out: dict[str, str] = {}
+    if not p.exists():
+        return out
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip(), v.strip().strip('"').strip("'")
+        if not k:
+            continue
+        if k not in os.environ:
+            os.environ[k] = v
+        out[k] = v
+    return out
+
+
 def now_ns() -> int:
     """Monotonic nanoseconds, comparable across processes on the same host."""
     return time.perf_counter_ns()

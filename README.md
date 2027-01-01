@@ -3,7 +3,7 @@
 第二篇论文（*Where May an Agent Sit?*）的**时延放置测试台**：测 LLM/规则智能体在 IIoT 控制环里的
 端到端时延，并用可证伪的准入判据判定它能落在哪一层。
 
-- 协议与判据：`protocol.md`（v1.0 已冻结，改阈值必须先升版本）
+- 协议与判据：`protocol.md`（v1.1，改阈值必须先升版本）
 - 交付给 CodeBuddy 的工作方式：它负责在本仓库里跑数、扩实验、生成图表；
   **口径以 `protocol.md` 为准，不改判据，不删失败样本**。
 
@@ -22,13 +22,18 @@ uv pip install --python .venv/bin/python -r requirements.txt   # 或 uv venv 后
 # 3) 走 OPC UA 的规则代理
 .venv/bin/python scripts/run_latency_bench.py --agent rule --path P1 --n 500
 
-# 4) 完整栈（先 inproc 验管道；有 mosquitto 后再 --bus-mode broker 出可报告数字）
-.venv/bin/python scripts/run_latency_bench.py --agent rule --path P2 --n 500 --bus-mode inproc
+# 4) 完整栈：先起 broker（本机无 mosquitto，用 venv 内的 amqtt），再跑 broker 模式
+.venv/bin/python scripts/run_broker.py &          # 127.0.0.1:1883，另开终端或后台
+.venv/bin/python scripts/run_latency_bench.py --agent rule --path P2 --n 500 --bus-mode broker
+#    仅验管道时可用 --bus-mode inproc，但 manifest 会标 inproc，不可进论文
 
 # 5) 本地模型（先 ollama pull qwen2.5:3b-instruct-q4_K_M）
 .venv/bin/python scripts/run_latency_bench.py --agent local --path P2 --n 200 --bus-mode inproc
 
-# 6) 云端模型（export E2_CLOUD_KEY=...）
+# 6) 云端模型（路线 A）：先把 key 写进 .env（模板见 .env.example），再探针一次
+cp .env.example .env && $EDITOR .env          # 填 E2_CLOUD_KEY=sk-...
+.venv/bin/python scripts/check_cloud.py --n 5  # 验 key / 模型名 / 思考模式是否关闭 / 基线延迟
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P1 --n 200   # 不需 broker
 .venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --bus-mode broker
 
 # 7) X3 稳定性扫频

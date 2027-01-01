@@ -6,3 +6,4 @@ pytest-asyncio==1.5.0
 httpx==0.29.0
 asyncua==3.0.1
 aiomqtt==2.5.1
+amqtt==0.12.2     # 仅 run_broker.py 用：本机无 mosquitto 时的纯 Python MQTT broker

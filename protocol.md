@@ -1,4 +1,4 @@
-# EBP Protocol v1.0 — 智能体在 IIoT 控制环中的放置边界
+# EBP Protocol v1.1 — 智能体在 IIoT 控制环中的放置边界
 
 > 实验协议（protocol）文件。**先定判据，再看数据。** 本文件在跑任何正式数据之前冻结；
 > 任何改动必须 `protocol_version` 递增并在 CHANGELOG 里写明改动理由与日期。
@@ -10,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| protocol_version | 1.0（2027-01-01 冻结） |
+| protocol_version | 1.1（2027-01-01）|
 | 论文 | 第二篇：*Where May an Agent Sit? Latency-Bounded Placement of Learning Agents in Real-Time IIoT Control Loops* |
 | 实验编号 | E2（时延测试台，对应 §5）；X3（稳定性扫频，对应 §6） |
 | 不属本文件 | 第一篇（构建链 / as-built record / 校准门）的 E1、E3、E4 |
@@ -105,7 +105,7 @@ manifest 会记 `bus_mode: inproc`，**这类 run 的数字不得进论文**）�
 | C 背景负载 | L0 空载 / L1 遥测 100 Hz / L2 遥测 100 Hz + OPC UA 订阅 1 kHz×8 | 全部 | 队列效应 |
 | D 网络故障 | N0 正常 / N1 50 ms RTT + 1% 丢包 / N2 断连 300 s | 仅 P2 | P2 的鲁棒性边界 |
 | E 输出长度 | 16 / 64 tokens | 仅 LLM | 支撑 P3 斜率 |
-| F 种子 | 0 / 1 / 2 | 仅 LLM | 采样随机性 |
+| F 重复 | 3 次独立重复（支持 seed 的端点记 seed，否则记 replicate） | 仅 LLM | 采样随机性/漂移 |
 
 ### 5.3 设计矩阵与样本量
 
@@ -126,11 +126,13 @@ manifest 会记 `bus_mode: inproc`，**这类 run 的数字不得进论文**）�
 合计约 5.6k 次调用。按本机 3B 模型约 0.4–0.8 s/次、云端约 1.2 s/次估算：
 本地部分 ~20 min，云端 ~15 min，A0 部分 ~1 min。**可在一晚内跑完。**
 
+**关于 `seed` 的注（v1.1 追加）**：`deepseek-flash` 的 OpenAI 兼容端点不接受 `seed` 参数，`scripts/check_cloud.py` 会实测确认这一点。因此 LLM 单元里的 `0,1,2` 在云端口径下实现为**同配置独立重跑 3 次（replicate）**，manifest 的 `seed` 字段只作重复序号。该替代只影响 P3 斜率 CI 的宽度，不改变 P1/P2 的分位数定义。
+
 **样本量理由**（写进论文的方法节）：p95 的相对标准误随 $n$ 增大；对右偏分布，
 $n=200$ 时 p95 的 bootstrap 95% CI 约为点估计的 ±20–25%，$n=1000$ 时约 ±8–10%。
 本协议一律用 bootstrap（2000 次重抽）给出 p95 的 CI 并**原样报告宽度**，不用"样本足够大"一句话带过。
 
-**随机化**：单元内样本独立；同一格内 LLM 采样温度 0.2、`seed` 固定；不同格子之间按随机顺序交错执行
+**随机化**：单元内样本独立；同一格内 LLM 采样温度 0.2、`seed` 固定（端点不支持 seed 时见下方注）；不同格子之间按随机顺序交错执行
 （`seeds` 交错，避免温度漂移与时间趋势混淆）。A1/A2 每格前丢弃 3 次 warmup（模型加载、KV cache、
 连接建立），warmup 结果只进 stderr，不进数据。
 
@@ -141,7 +143,7 @@ $n=200$ 时 p95 的 bootstrap 95% CI 约为点估计的 ±20–25%，$n=1000$ �
 | 主机 | 单机（当前：Apple M2，8 GB，macOS 27.0.1），manifest 自动记录；**换机必须换 run_id** |
 | 电源/后台 | 接电源、关闭 App Nap 与后台同步；跑前 `pmset -g` 与 `top` 快照存档 |
 | 本地模型 | 8 GB 统一内存下只用 3B 级（`qwen2.5:3b-instruct-q4_K_M`，约 2 GB）；7B 需实测 `ollama ps` 无 swap 才可用，否则换机 |
-| 云端模型 | 每家一个 `E2_CLOUD_*` 环境变量；模型名、快照日期进 manifest |
+| 云端模型 | `deepseek-flash`（2027 官方模型名，`deepseek-chat` 已停止支持）；**必须 `thinking: {type: disabled}`**，否则默认思考模式会把延迟抬到秒级以上，`usage.completion_tokens_details.reasoning_tokens > 0` 时 run 的 note 会标 `reasoning_tokens=…`；价格/负载在高峰时段（工作日 01:00–04:00、06:00–10:00 UTC）翻倍，同一组比较须落在同一 2 h 窗口；模型名与 UTC 时间进 manifest |
 | broker | `brew install mosquitto && brew services start mosquitto`，端口 1883 |
 | 故障注入 | macOS 用 pf 的 `dnpipe`（dummynet）注入延迟/丢包；若本机 pf 不可用，退到应用层注入并在 manifest 标 `fault_injection: app`（**该格子不进正文图，只进附录**） |
 | 超时 | 单次决策 τ=15 s（本地）/30 s（云端）。超时按右删失处理：记 `timed_out=True`，**不得丢弃**；若某格删失率 >5%，该格 p95 只能作为下界报告 |
@@ -242,6 +244,7 @@ results/<experiment>/<run_id>/
 | 版本 | 日期 | 改动 | 理由 |
 |---|---|---|---|
 | 1.0 | 2027-01-01 | 冻结 P1–P4、因子、样本量、阈值、产物规则 | 首版 |
+| 1.1 | 2027-01-01 | F 因子由 "种子" 改为 "独立重复"；云端模型名改为 `deepseek-flash` 并强制关闭思考模式；补 `seed` 不支持时的 replicate 口径 | 首批云端数据之前发现端点无 `seed`、思考模式默认开启，若不算在本版会造成"同种子可复现"的虚假声明 |
 
 改动规则：① 加/删命题、改阈值、改样本量 → 必须升版本并在本表登记；
 ② 只改代码 bug（不改口径）→ 不改版本，但 run_id 会因 git sha 变化而不同，manifest 自动区分；
