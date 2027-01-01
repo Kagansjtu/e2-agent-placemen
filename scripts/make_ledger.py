@@ -22,10 +22,15 @@ OUT = ROOT / "RESULTS.md"
 
 # runs that are kept on disk but must not be cited as formal results
 SUPERSEDED: set[str] = {
-    # 第一批 A2 六格中 2 格脏树 + 1 个 stray 格（protocol v1.3 §5.3 决定：B 块整组重跑）
+    # 第一批 A2 六格（含 2 格脏树 + 1 个 stray 格）：protocol v1.3 §5.3 决定 B 块整组重跑，
+    # 全部 6 格在 2027-01-01 块 B 落盘后标 superseded（见 protocol §5.8）
     "20270101T085140458Z-9e26f812-s0",
     "20270101T085353931Z-f8649f79-s1",
     "20270101T082657017Z-9e26f812-s0",
+    "20270101T085609311Z-e3bdb034-s2",
+    "20270101T085914316Z-e49e0185-s0",
+    "20270101T090413832Z-d8aed2e5-s1",
+    "20270101T090546047Z-5387629c-s2",
     # P3 首格：--max-tokens 64 未改变输出长度且 manifest 未记 agent 配置（v1.2 作废）
     "20270101T091144381Z-fcf6d6a7-s0",
     # X3 预校验（20 seeds，粗网格，已被块 R 的 30 seeds 正式 run 取代）

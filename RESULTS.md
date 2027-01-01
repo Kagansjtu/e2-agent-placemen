@@ -14,10 +14,10 @@
 | `20270101T082657017Z-9e26f812-s0` | A2-P1-L0-r0 | A2-cloud-llm | P1 | inproc |  |  | 200 | 0 | 394.970 | 603.249 | 96.867 | 1787.70 | `UUUDAA` | 01e164a | superseded |
 | `20270101T085140458Z-9e26f812-s0` | A2-P1-L0-r0 | A2-cloud-llm | P1 | inproc |  |  | 200 | 0 | 404.081 | 638.771 | 106.696 | 1917.72 | `UUUDAA` | 5b7e20f | superseded |
 | `20270101T085353931Z-f8649f79-s1` | A2-P2-L0-r1 | A2-cloud-llm | P2 | broker |  |  | 200 | 0 | 409.984 | 688.925 | 123.098 | 2116.44 | `UUUDAA` | 5b7e20f | superseded |
-| `20270101T085609311Z-e3bdb034-s2` | A2-P1-L0-r2 | A2-cloud-llm | P1 | inproc |  |  | 200 | 0 | 397.270 | 621.171 | 107.819 | 1889.25 | `UUUDAA` | 5b7e20f | formal |
-| `20270101T085914316Z-e49e0185-s0` | A2-P2-L0-r0 | A2-cloud-llm | P2 | broker |  |  | 200 | 0 | 461.991 | 986.404 | 231.244 | 3360.27 | `UUUDAA` | 5b7e20f | formal |
-| `20270101T090413832Z-d8aed2e5-s1` | A2-P1-L0-r1 | A2-cloud-llm | P1 | inproc |  |  | 200 | 0 | 390.500 | 682.487 | 124.894 | 2114.34 | `UUUDAA` | 5b7e20f | formal |
-| `20270101T090546047Z-5387629c-s2` | A2-P2-L0-r2 | A2-cloud-llm | P2 | broker |  |  | 200 | 0 | 390.981 | 648.600 | 122.677 | 2033.26 | `UUUDAA` | 5b7e20f | formal |
+| `20270101T085609311Z-e3bdb034-s2` | A2-P1-L0-r2 | A2-cloud-llm | P1 | inproc |  |  | 200 | 0 | 397.270 | 621.171 | 107.819 | 1889.25 | `UUUDAA` | 5b7e20f | superseded |
+| `20270101T085914316Z-e49e0185-s0` | A2-P2-L0-r0 | A2-cloud-llm | P2 | broker |  |  | 200 | 0 | 461.991 | 986.404 | 231.244 | 3360.27 | `UUUDAA` | 5b7e20f | superseded |
+| `20270101T090413832Z-d8aed2e5-s1` | A2-P1-L0-r1 | A2-cloud-llm | P1 | inproc |  |  | 200 | 0 | 390.500 | 682.487 | 124.894 | 2114.34 | `UUUDAA` | 5b7e20f | superseded |
+| `20270101T090546047Z-5387629c-s2` | A2-P2-L0-r2 | A2-cloud-llm | P2 | broker |  |  | 200 | 0 | 390.981 | 648.600 | 122.677 | 2033.26 | `UUUDAA` | 5b7e20f | superseded |
 | `20270101T091144381Z-fcf6d6a7-s0` | A2-P2-L0-tok64-r0 | A2-cloud-llm | P2 | broker |  |  | 200 | 0 | 393.778 | 655.729 | 114.597 | 1999.04 | `UUUDAA` | 5b7e20f | superseded |
 | `20270101T093323792Z-66fc61ee-s0` | A2-P2-E0-pad1-r0 | A2-cloud-llm | P2 | broker |  |  | 200 | 0 | 416.153 | 630.148 | 99.988 | 1860.22 | `UUUDAA` | 1b66fa5 | formal |
 | `20270101T093503691Z-3fbede77-s1` | A2-P2-E1-pad16-r1 | A2-cloud-llm | P2 | broker |  |  | 200 | 0 | 503.433 | 713.171 | 96.904 | 2007.77 | `UUUDAA` | 1b66fa5 | formal |
@@ -32,6 +32,12 @@
 | `20270101T112911807Z-449b20f0-s0` | A0-P1-L0-N0-n1000 | A0-rule | P1 | inproc | L0 | N0 | 1000 | 0 | 0.429 | 0.618 | 0.102 | 1.85 | `UDAAAA` | 89aeb53 | formal |
 | `20270101T112922243Z-84c936ba-s0` | A0-P1-L1-N0-n200 | A0-rule | P1 | inproc | L1 | N0 | 200 | 0 | 0.687 | 2.421 | 0.765 | 9.43 | `UDAAAA` | 89aeb53 | formal |
 | `20270101T112936856Z-537eb793-s0` | A0-P2-L0-N0-n1000 | A0-rule | P2 | broker | L0 | N0 | 1000 | 0 | 1.908 | 3.207 | 0.705 | 10.64 | `UDDAAA` | 89aeb53 | formal |
+| `20270101T120613782Z-5be12e39-s0` | A2-P1-L0-N0-r0-clean | A2-cloud-llm | P1 | inproc | L0 | N0 | 200 | 0 | 417.136 | 680.665 | 133.251 | 2160.84 | `UUUDAA` | 6590564 | formal |
+| `20270101T120751175Z-956e7013-s1` | A2-P2-L0-N0-r1-clean | A2-cloud-llm | P2 | broker | L0 | N0 | 200 | 0 | 411.553 | 709.972 | 118.554 | 2131.27 | `UUUDAA` | 6590564 | formal |
+| `20270101T120927874Z-0f38953e-s2` | A2-P1-L0-N0-r2-clean | A2-cloud-llm | P1 | inproc | L0 | N0 | 200 | 0 | 402.321 | 678.226 | 120.885 | 2081.76 | `UUUDAA` | 6590564 | formal |
+| `20270101T121102804Z-892acda0-s0` | A2-P2-L0-N0-r0-clean | A2-cloud-llm | P2 | broker | L0 | N0 | 200 | 0 | 416.471 | 674.316 | 106.107 | 1985.27 | `UUUDAA` | 6590564 | formal |
+| `20270101T121239234Z-5c2352fd-s1` | A2-P1-L0-N0-r1-clean | A2-cloud-llm | P1 | inproc | L0 | N0 | 200 | 0 | 409.647 | 673.359 | 146.385 | 2225.03 | `UUUDAA` | 6590564 | formal |
+| `20270101T121414718Z-97b0ac54-s2` | A2-P2-L0-N0-r2-clean | A2-cloud-llm | P2 | broker | L0 | N0 | 200 | 0 | 448.839 | 710.812 | 165.831 | 2416.61 | `UUUDAA` | 6590564 | formal |
 
 ## X3 稳定性扫频（results/x3_boundary）
 

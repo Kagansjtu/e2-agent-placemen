@@ -98,8 +98,10 @@ results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
   粗网格边界 4.0–5.0 为告警阈值产物）、**块 R2**（细网格长窗边界 τ=1→5.0、τ=3→4.75、τ=10→4.5）、
   **块 A0**（`aabd2d17` P0 / `449b20f0` P1 / `84c936ba` P1+L1 / `537eb793` P2-broker，六带 AAAAAA / UDAAAA /
   UDAAAA / UDDAAA；A0 判读见 protocol §5.7）。
+  **块 B 已完**（A2 基础 6 格清洁树，`6590564`，p50 402–449 ms、Tmin 1.99–2.42 s、六带全 `U U U D A A`；
+  旧六格全标 superseded；见 protocol §5.8）。
 - 运行台账：`RESULTS.md`（`scripts/make_ledger.py` 自动生成，勿手改；`formal` / `dirty` / `superseded` 三态）。
-- 本轮待跑（见 `NEXT_STEPS.md`）：块 B（基础 6 格清洁树重跑）、块 C（C/D 因子：L0×2、L1、L2×2、N1）。
+- 本轮待跑（见 `NEXT_STEPS.md`）：块 C（C/D 因子：L0×2、L1、L2×2、N1，约 15 min）。
   **A1 本地臂与 N2 本轮不做**（v1.3 范围决定）。
 - 冒烟已验证（数据入 /tmp，不进论文）：N1 中继 1 条连接 49 块、扣留 1 块；L2 加载 100 Hz 写 + 8 订阅 ≈500–900 通知/s；
   L2 负载下规则代理 P2 3000 次 p50 2.13 ms、p95 4.13 ms、零超时。
