@@ -78,7 +78,7 @@ src/ebp/agents.py       RuleAgent / LocalLLMAgent(Ollama) / CloudLLMAgent(DeepSe
 src/ebp/opcua_server.py OPC UA 服务端与客户端
 src/ebp/bus.py          MQTT 总线与 Spool（零丢失）
 src/ebp/impair.py       N1 的用户态 TCP 中继（延迟 + 扣留式丢包），manifest 标 userspace-tcp-relay
-scripts/                六个可执行入口（含 run_bg_load.py 背景负载、run_plant_sweep.py X3）+ sync.sh
+scripts/                可执行入口（run_latency_bench / run_broker / run_bg_load / run_plant_sweep / summarize_runs / make_ledger / sync.sh）
 tests/                  36 项断言
 results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
 ```
@@ -94,10 +94,12 @@ results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
 
 - 测试：`36 passed`。
 - 已有正式数据：基础 6 格（A2 P1×3、P2×3；其中 2 格 `git_dirty` 待 B 块重跑）、
-  P3 三臂九格（`pad_k` 1/16/100，实测 16/61/313 token）、A0 规则代理基线（旧，n 不足）、
-  **块 R 已完**（X3 正式三条：`4eae0113` τ=1、`62ecc0f6` τ=3、`929fddab` τ=10；解析 5.236 与 τ 无关，
-  粗网格"首个失稳格" 4.0–5.0 是告警阈值/网格产物，判读见 protocol §6.5）。
-- 本轮待跑（见 `NEXT_STEPS.md`）：块 A0（n=1000）、块 R2（X3 细化长窗，仅附注）、块 B（基础 6 格清洁树重跑）、
-  块 C（C/D 因子：L0×2、L1、L2×2、N1）。**A1 本地臂与 N2 本轮不做**（v1.3 范围决定）。
+  P3 三臂九格（`pad_k` 1/16/100，实测 16/61/313 token）、**块 R**（X3 三条，Δcrit 解析 5.236 与 τ 无关，
+  粗网格边界 4.0–5.0 为告警阈值产物）、**块 R2**（细网格长窗边界 τ=1→5.0、τ=3→4.75、τ=10→4.5）、
+  **块 A0**（`aabd2d17` P0 / `449b20f0` P1 / `84c936ba` P1+L1 / `537eb793` P2-broker，六带 AAAAAA / UDAAAA /
+  UDAAAA / UDDAAA；A0 判读见 protocol §5.7）。
+- 运行台账：`RESULTS.md`（`scripts/make_ledger.py` 自动生成，勿手改；`formal` / `dirty` / `superseded` 三态）。
+- 本轮待跑（见 `NEXT_STEPS.md`）：块 B（基础 6 格清洁树重跑）、块 C（C/D 因子：L0×2、L1、L2×2、N1）。
+  **A1 本地臂与 N2 本轮不做**（v1.3 范围决定）。
 - 冒烟已验证（数据入 /tmp，不进论文）：N1 中继 1 条连接 49 块、扣留 1 块；L2 加载 100 Hz 写 + 8 订阅 ≈500–900 通知/s；
   L2 负载下规则代理 P2 3000 次 p50 2.13 ms、p95 4.13 ms、零超时。
