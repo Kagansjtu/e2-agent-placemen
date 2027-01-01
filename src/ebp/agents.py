@@ -191,6 +191,16 @@ class CloudLLMAgent:
             )
         return self._client
 
+    async def warmup(self, n: int = 3) -> list[float]:
+        """Discarded calls: TLS/connection setup, provider-side cache.  Never reported."""
+        obs = {"err_um": 5.0, "y_um": 7.0, "sp_um": 6.0, "rpm": 8000.0}
+        out = []
+        for _ in range(n):
+            t0 = time.perf_counter_ns()
+            await self.decide(obs)
+            out.append((time.perf_counter_ns() - t0) / 1e6)
+        return out
+
     async def decide(self, obs: dict[str, float]) -> AgentResult:
         payload: dict[str, Any] = {
             "model": self.model,
