@@ -57,7 +57,8 @@ lsof -i :1883 | head -3   # 有 LISTEN 才算 broker 活着
 ```
 
 **验收/回报**：四条各一行 `run_id / n_ok / n_failed / p50 / p95 / σ / Tmin_ms / 六带`，
-外加第 3 条的 `summary.load.observed`（`telemetry_hz` 应 ≈100）。
+外加第 3 条的 `summary.load.observed`（**非空即可**；该格只跑 ~0.3 s，短于 1–2 s 的统计窗口，
+所以 `telemetry_hz` 可能是 `null`——实测频率以块 C 的云端 L1/L2 格为准）。
 
 **预期**：P0 的 p50 仍是 0.002–0.003 ms 量级；P1 ≈0.5 ms；P2(broker) ≈1.8 ms、σ≈0.2 ms；
 六带为 `U D A A A A` 附近（P1/P2 的 T_c,min ≈ 2 ms / 5.5 ms → 只有 L1 失稳、L2 退化）。
@@ -107,8 +108,8 @@ lsof -i :1883 | head -3   # 有 LISTEN 才算 broker 活着
 
 1. `manifest.load` / `manifest.fault` 与命令一致；N1 那条还要 `manifest.fault_injection == "userspace-tcp-relay"`，
    且 `summary.impair` 里 `connections ≥ 1`、`chunks > 0`（`held` 可以是 0：1% 丢包在 200 次调用里期望只扣几次块）；
-2. L1/L2 那条 `summary.load.observed` 非空：`telemetry_hz` ≈ 80–100；L2 另有 `sub_hz`（**8 个订阅合计**，本机实测数百/s）。
-   `observed` 为空 → 加载进程没起来，**停下报告**，不得当成功；
+2. L1/L2 那条 `summary.load.observed` 非空：`telemetry_hz` ≈ 70–100；L2 另有 `sub_hz`（**8 个订阅合计**，本机实测数百/s）。
+   脚本会在开跑前**等加载进程连上**（`t=0` 那行），连不上直接报错不落盘；若 `observed` 仍为空或 `sub_hz` 为 null → 停下报告；
 3. `n_ok == 200`、`n_failed == 0`。
 
 **回报**：六行 `summarize_runs` 表（带 `ld` / `flt` 两列）+ 首末 `created_utc` + 三条 `observed` / `impair` 摘要。

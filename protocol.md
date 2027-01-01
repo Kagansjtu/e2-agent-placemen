@@ -207,8 +207,8 @@ $n=200$ 时 p95 的 bootstrap 95% CI 约为点估计的 ±20–25%，$n=1000$ �
 
 | 因子 | 实现 | manifest / summary 记录 | 忠实性 |
 |---|---|---|---|
-| C / L1 | 独立进程 `scripts/run_bg_load.py --mode L1`：以 100 Hz 向 OPC UA 服务端写 3 个遥测点 | `load: "L1"`；`summary.load.observed` 存实测频率与 CPU | 实测 100.0 Hz（冒烟） |
-| C / L2 | 同上 `--mode L2`：另开 **8 个 OPC UA 订阅**（各 1 个监控项，请求 1 kHz 发布间隔） | 同上；`observed.sub_hz` 为 8 个订阅**合计**的通知率 | 请求 1 kHz×8；本机实测合计 ≈500–900 通知/s（服务端是 Python 实现，达不到 8 kHz）。论文写"请求 1 kHz×8，合计约 X/s" |
+| C / L1 | 独立进程 `scripts/run_bg_load.py --mode L1`：以 100 Hz 向 OPC UA 服务端写 3 个遥测点 | `load: "L1"`；`summary.load.observed` 存实测频率与 CPU | 空载独立测 100.0 Hz；与 bench 同跑时被服务端队列压到 **32–78 Hz**（冒烟），故每格必须报 `observed.telemetry_hz` |
+| C / L2 | 同上 `--mode L2`：另开 **8 个 OPC UA 订阅**（各 1 个监控项，请求 1 kHz 发布间隔） | 同上；`observed.sub_hz` 为 8 个订阅**合计**的通知率 | 请求 1 kHz×8；本机实测合计 **440–860 通知/s**（服务端是 Python 实现，达不到 8 kHz）。论文写"请求 1 kHz×8，实测合计约 X/s" |
 | D / N1 | `src/ebp/impair.py`：本地 HTTP CONNECT 中继，每方向**按突发**延迟 `rtt_ms/2`（同一次写的连续块只付一次单程延迟）；1% 的块额外扣 `hold_ms` 再放行 | `fault: "N1"`；`fault_injection: "userspace-tcp-relay"`；`summary.impair` 存连接数/块数/扣留数 | 延迟：一次请求-应答付满一个 `rtt_ms`（冒烟 p50 增量 ≈ +50–100 ms，与同窗漂移同量级）；丢包：只有"扣留后补发"，**无拥塞窗坍塌、无断连**，故其尾部是真实丢包的**下界** |
 
 **N1 判读（先定，后看数）**：只跑 A2 云端（被注入的链路是"到模型端点"那段）。判读一律用**同窗配对**：

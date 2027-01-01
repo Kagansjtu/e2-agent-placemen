@@ -23,6 +23,7 @@ import math
 import subprocess
 import sys
 import threading
+import time
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -302,6 +303,22 @@ class _BgLoad:
 
         self._reader = threading.Thread(target=_read, daemon=True)
         self._reader.start()
+    async def wait_ready(self, timeout_s: float = 12.0) -> None:
+        """Wait (without blocking the loop!) until the loader emits its t=0 line.
+
+        A cell must never be recorded as "loaded" while the loader was still
+        starting; and the wait must not block the bench server's event loop,
+        which is the thing the loader has to connect to.
+        """
+        t0 = time.monotonic()
+        while not self.lines and time.monotonic() - t0 < timeout_s:
+            await asyncio.sleep(0.05)
+        if not self.lines:
+            self.stop()
+            raise RuntimeError(
+                f"background load {self.level} did not connect within {timeout_s:.0f}s; "
+                "cell not recorded"
+            )
 
     def stop(self) -> dict[str, Any]:
         if self._proc is None:
@@ -349,46 +366,51 @@ async def run_bench(
     manifest = core.build_manifest(cfg, spec.seed, notes=spec.notes, extra=extra)
     run_dir = Path(spec.out_root) / spec.experiment
 
+    # start the OPC UA server first: the background loader has to connect to it
+    srv: BenchServer | None = None
+    cli: BenchClient | None = None
+    bus: Any = None
+    bridge: _Bridge | None = None
+    if spec.path in ("P1", "P2"):
+        srv = BenchServer(spec.endpoint)
+        await srv.start()
+        cli = BenchClient(spec.endpoint)
+        await cli.connect()
+        if spec.path == "P2":
+            bus = InProcBus() if spec.bus_mode == "inproc" else MqttBus(spec.mqtt_host, spec.mqtt_port)
+            if isinstance(bus, MqttBus):
+                await bus.connect()
+            bridge = _Bridge(cli, bus, spec.tick_s)
+
     bg: _BgLoad | None = None
     if spec.load != "L0":
         if spec.path == "P0":
             raise ValueError("background load L1/L2 needs an OPC UA server (path P1/P2)")
         bg = _BgLoad(spec.load, spec.endpoint)
         bg.start()
+        await bg.wait_ready()   # raises if the loader never connects
+
     observed: dict[str, Any] = {}
     try:
         if spec.path == "P0":
             samples = await _p0(agent, spec.n, spec.seed, spec.timeout_s, None)
         elif spec.path == "P1":
-            srv = BenchServer(spec.endpoint)
-            await srv.start()
-            cli = BenchClient(spec.endpoint)
-            await cli.connect()
-            try:
-                samples = await _p1(agent, cli, spec.n, spec.seed, spec.timeout_s, spec.tick_s)
-            finally:
-                await cli.disconnect()
-                await srv.stop()
+            assert cli is not None
+            samples = await _p1(agent, cli, spec.n, spec.seed, spec.timeout_s, spec.tick_s)
         elif spec.path == "P2":
-            srv = BenchServer(spec.endpoint)
-            await srv.start()
-            cli = BenchClient(spec.endpoint)
-            await cli.connect()
-            bus = InProcBus() if spec.bus_mode == "inproc" else MqttBus(spec.mqtt_host, spec.mqtt_port)
-            if isinstance(bus, MqttBus):
-                await bus.connect()
-            bridge = _Bridge(cli, bus, spec.tick_s)
-            try:
-                samples = await _p2(agent, srv, bridge, bus, spec.n, spec.seed, spec.timeout_s, spec.tick_s)
-            finally:
-                await bus.aclose()
-                await cli.disconnect()
-                await srv.stop()
+            assert srv is not None and bridge is not None and bus is not None
+            samples = await _p2(agent, srv, bridge, bus, spec.n, spec.seed, spec.timeout_s, spec.tick_s)
         else:
             raise ValueError(f"unknown path: {spec.path}")
     finally:
         if bg is not None:
             observed = bg.stop()
+        if bus is not None:
+            await bus.aclose()
+        if cli is not None:
+            await cli.disconnect()
+        if srv is not None:
+            await srv.stop()
 
     summary = summarize(samples, spec, agent.name)
     summary["load"] = {"level": spec.load, "observed": observed}
