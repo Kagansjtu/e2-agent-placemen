@@ -6,5 +6,6 @@ __pycache__/
 results/
 ~$*
 paper/word/proof.html
+paper/word/proof.pdf
 .DS_Store
 .env
