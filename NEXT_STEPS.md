@@ -1,7 +1,10 @@
-# NEXT_STEPS — 第三轮：收尾四块（R / A0 / B / C）
+# NEXT_STEPS — 第三轮：收尾四块（R / A0 / B / C）—— 已全部完成（2027-01-01 20:35）
 
-> 前两轮已完成：① 基础 6 格（A2 P1/P2）；② P3 输出长度九格（v1.2）。两轮的单子见 git 历史（v1.1 / v1.2 commit）。
-> 本轮只做**协议 v1.3 §5.3 矩阵里剩下的四块**。每块跑完停下汇报，等用户确认再进下一块。
+> **状态：四块 + 附带块 R2 已跑完并判读**（protocol §5.7 A0、§5.8 B、§5.9 C、§6.5 R/R2）。
+> 本文件保留为当时的执行单与口径留档，不再有新块；后续工作（图表脚本、X4 匿名审计表、正文）由 WorkBuddy 侧做。
+> 台账见 `RESULTS.md`（`scripts/make_ledger.py` 生成）。
+>
+> 前两轮已完成：① 基础 6 格（A2 P1/P2，已被块 B 取代）；② P3 输出长度九格（v1.2）。
 
 **统一前置**：cwd 在 `e2-agent-placement/`；`.env` 里有 `E2_CLOUD_KEY`（git-ignored）；
 broker 在 1883 上听着（`lsof -i :1883` 应有进程；没起就 `scripts/run_broker.py`）。
