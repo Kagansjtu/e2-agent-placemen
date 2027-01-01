@@ -13,7 +13,7 @@
 cd e2-agent-placement
 uv pip install --python .venv/bin/python -r requirements.txt   # 或 uv venv 后安装
 
-# 1) 约束检查（27 项，含 OPC UA 往返）
+# 1) 约束检查（31 项，含 OPC UA 往返）
 .venv/bin/python -m pytest -q --basetemp=.pytest_tmp
 
 # 2) 基线：控制器内规则代理（最快，先确认管道通）
@@ -58,6 +58,8 @@ cp .env.example .env && $EDITOR .env          # 填 E2_CLOUD_KEY=sk-...
 | `tests/` | 26 项断言，含"腿和=总时延"、断连零丢失、不可覆盖 |
 
 ## 已实测 / 未实测（截至 2027-01-01，本机 Apple M2 8 GB）
+
+> 协议 v1.2：`manifest.agent_config` 记录生效的 agent 配置；P3 用 `pad_k` 三臂（16/61/313 tokens）驱动实测输出长度。
 
 | 项 | 状态 | 证据 |
 |---|---|---|

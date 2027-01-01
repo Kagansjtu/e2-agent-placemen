@@ -1,4 +1,4 @@
-# EBP Protocol v1.1 — 智能体在 IIoT 控制环中的放置边界
+# EBP Protocol v1.2 — 智能体在 IIoT 控制环中的放置边界
 
 > 实验协议（protocol）文件。**先定判据，再看数据。** 本文件在跑任何正式数据之前冻结；
 > 任何改动必须 `protocol_version` 递增并在 CHANGELOG 里写明改动理由与日期。
@@ -10,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| protocol_version | 1.1（2027-01-01）|
+| protocol_version | 1.2（2027-01-01）|
 | 论文 | 第二篇：*Where May an Agent Sit? Latency-Bounded Placement of Learning Agents in Real-Time IIoT Control Loops* |
 | 实验编号 | E2（时延测试台，对应 §5）；X3（稳定性扫频，对应 §6） |
 | 不属本文件 | 第一篇（构建链 / as-built record / 校准门）的 E1、E3、E4 |
@@ -67,7 +67,7 @@ L          = detect + infer + commit
 |---|---|---|---|---|
 | **P1** | 智能体可置于环内，当且仅当 $L_{95}+3\sigma \le \alpha T_c$（$\alpha=0.5$） | $U/(T_c\,1000)=\delta_{design}$ | $\delta_{design}\le0.5$ = admissible；$0.5<\delta_{design}$ 且 $\delta_{95}<4$ = degraded；$\delta_{95}\ge4$ = unstable | 在 X3 中 $\delta\le0.5$ 出现 >10% 失稳；或 $\delta\ge\delta_{crit}$ 仍稳定（无失稳） |
 | **P2** | 对 LLM 智能体，端到端时延由**推理腿**主导，故传输层优化不能把智能体推进亚秒环 | $s=\text{infer}_{50}/L_{50}$ | $s\ge0.80$ 支持；$s<0.50$ 证伪 | 任一 LLM 格子 $s<0.50$ 且置信区间不含 0.8 |
-| **P3** | LLM 时延随输出 token 数线性增长且存在不可压缩底噪：$L=a+b\,N_{out}$ | 斜率 $b$，截距 $a$ | $N_{out}$ 由 16→64 时 $L_{50}$ 至少 ×1.5，且 $b>0$（$b$ 的 bootstrap 95% CI 不含 0） | $L_{50}$ 比值 < 1.2 或 $b$ 的 CI 含 0 |
+| **P3** | LLM 时延随输出 token 数线性增长且存在不可压缩底噪：$L=a+b\,N_{out}$ | 斜率 $b$，截距 $a$（$N_{out}$ 用**实测** out_tokens，不用 `max_tokens` 上限） | $N_{out}$ 由 16→约 310 时 $L_{50}$ 至少 ×1.5，且 $b>0$（$b$ 的 bootstrap 95% CI 不含 0）；三臂同时报告线性检查 | $L_{50}$ 比值 < 1.2 或 $b$ 的 CI 含 0 |
 | **P4** | 真实产线已按该判据组织：清峦"大脑—小脑—执行"中承担 LLM 职能的决策全部落在 $T_c\ge1$ s 层 | 审计表一致率 | 一致（无 LLM 职能落在 $T_c<1$ s）≥ 90% | 任一条被证实是 LLM 闭环于 $T_c<1$ s 的环 |
 
 $\alpha$ 的来源（不是拍的）：延迟 $L$ 在穿越频率处消耗相位 $\omega_c L$。取相位预算
@@ -104,7 +104,7 @@ manifest 会记 `bus_mode: inproc`，**这类 run 的数字不得进论文**）�
 | B 智能体 | A0-rule / A1-local-llm / A2-cloud-llm | 全部 | 三档决策机制 |
 | C 背景负载 | L0 空载 / L1 遥测 100 Hz / L2 遥测 100 Hz + OPC UA 订阅 1 kHz×8 | 全部 | 队列效应 |
 | D 网络故障 | N0 正常 / N1 50 ms RTT + 1% 丢包 / N2 断连 300 s | 仅 P2 | P2 的鲁棒性边界 |
-| E 输出长度 | 16 / 64 tokens | 仅 LLM | 支撑 P3 斜率 |
+| E 输出长度 | 实测 $N_{out}$ 三臂：16 / 61 / 313 tokens（由 `pad_k` = 1 / 16 / 100 驱动，见 §5.5） | 仅 LLM | 支撑 P3 斜率 |
 | F 重复 | 3 次独立重复（支持 seed 的端点记 seed，否则记 replicate） | 仅 LLM | 采样随机性/漂移 |
 
 ### 5.3 设计矩阵与样本量
@@ -127,6 +127,29 @@ manifest 会记 `bus_mode: inproc`，**这类 run 的数字不得进论文**）�
 本地部分 ~20 min，云端 ~15 min，A0 部分 ~1 min。**可在一晚内跑完。**
 
 **关于 `seed` 的注（v1.1 追加）**：`deepseek-flash` 的 OpenAI 兼容端点不接受 `seed` 参数，`scripts/check_cloud.py` 会实测确认这一点。因此 LLM 单元里的 `0,1,2` 在云端口径下实现为**同配置独立重跑 3 次（replicate）**，manifest 的 `seed` 字段只作重复序号。该替代只影响 P3 斜率 CI 的宽度，不改变 P1/P2 的分位数定义。
+
+**关于输出长度的注（v1.2 追加）**：`max_tokens` 是**上限**，不是长度。实测 `--max-tokens 64` 一格
+（run `20270101T091144381Z-fcf6d6a7-s0`）输出仍为 10.365 tokens、p50 393.8 ms，与 16-token 格同量级，
+故该格**作废、不进主表**（保留在盘，可作"上限不决定长度"的脚注）。基础 6 格的 "16" 同样是 cap，
+其真实 $N_{out}\approx10$。P3 的 x 轴因此改由受控填充指令驱动，见 §5.5。
+
+### 5.5 P3 输出长度臂（v1.2 新增）
+
+模型不写长，就让它写规定长度：追加一句指令要求回复里带 `"pad"` 字段（整数数组 1..K）。
+两臂（三臂）共用同一句指令与同一 cap，只有 K 不同，故提示长度与 cap 恒定，唯一差异是实测 $N_{out}$。
+`pad_k <= 0` 时 prompt 与基础 prompt **逐字节相同**（基础 6 格因此仍可比）。探索性实测：`pad_k` 决定输出长度是确定性的（同一 `pad_k` 连续 5 次 out_tokens 同值、JSON 解析 5/5）：
+
+| 臂 | `pad_k` | `max_tokens` | 实测 $N_{out}$（p50） | replicates | 每格 n | 路径 |
+|---|---|---|---|---|---|---|
+| E0 | 1 | 384 | 16 | 0,1,2 | 200 | P2 / broker / L0 |
+| E1 | 16 | 384 | 61 | 0,1,2 | 200 | P2 / broker / L0 |
+| E2 | 100 | 384 | 313 | 0,1,2 | 200 | P2 / broker / L0 |
+
+- 输入 token 三臂相同（154），warmup 3；仅测 A2（云端的长度斜率是论文要的斜率；A1 可选）。
+- 回归用**逐条样本** `latency_ms ~ out_tokens`，b 的 CI 用 bootstrap；`a` 即"不可压缩底噪"。
+- 作废记录（保留不删，不进主表）：`20270101T091144381Z-fcf6d6a7-s0`（`--max-tokens 64`，实测 10.365 tokens）。
+- 注：`a` 不是"传输时延"。base 6 格的 $L_{50}\approx394$–410 ms 已含约 1–2 ms 的传输腿（P2 比 P1 仅多 ~13 ms），
+  故 $a$ 主要来自服务端固定开销（排队、首 token），论文里须如此表述。
 
 **样本量理由**（写进论文的方法节）：p95 的相对标准误随 $n$ 增大；对右偏分布，
 $n=200$ 时 p95 的 bootstrap 95% CI 约为点估计的 ±20–25%，$n=1000$ 时约 ±8–10%。
@@ -245,6 +268,7 @@ results/<experiment>/<run_id>/
 |---|---|---|---|
 | 1.0 | 2027-01-01 | 冻结 P1–P4、因子、样本量、阈值、产物规则 | 首版 |
 | 1.1 | 2027-01-01 | F 因子由 "种子" 改为 "独立重复"；云端模型名改为 `deepseek-flash` 并强制关闭思考模式；补 `seed` 不支持时的 replicate 口径 | 首批云端数据之前发现端点无 `seed`、思考模式默认开启，若不算在本版会造成"同种子可复现"的虚假声明 |
+| 1.2 | 2027-01-01 | ① manifest 增记生效 agent 配置（`agent_config` / `agent_config_hash`）；② P3 的 x 轴改为实测 out_tokens，由 `pad_k` 三臂（16/61/313）驱动，统一 `max_tokens=384`；③ 作废 `--max-tokens 64` 一格 | `config_hash` 只覆盖 BenchSpec，命令行 `--max-tokens/--pad-k` 覆盖在 manifest 不可见；且 `max_tokens` 是上限、实测不改变输出长度，若按 cap 当 x 轴会造成 P3 的假斜坡 |
 
 改动规则：① 加/删命题、改阈值、改样本量 → 必须升版本并在本表登记；
 ② 只改代码 bug（不改口径）→ 不改版本，但 run_id 会因 git sha 变化而不同，manifest 自动区分；

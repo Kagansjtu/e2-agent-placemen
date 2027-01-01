@@ -3,7 +3,7 @@
 **项目**：第二篇论文 *Where May an Agent Sit?* 的 E2 时延测试台。测 LLM / 规则代理在
 IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` 判定它能落在哪一层（L1–L6）。
 
-**唯一口径**：`protocol.md`（v1.1）。README 只作导航；两者冲突时以 protocol 为准。
+**唯一口径**：`protocol.md`（v1.2）。README 只作导航；两者冲突时以 protocol 为准。
 
 ## 硬约束（违反任何一条，停下问人，不要继续）
 
@@ -36,7 +36,7 @@ IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` �
 ## 命令速查
 
 ```bash
-# 测试（必须 27 passed）
+# 测试（必须 31 passed）
 .venv/bin/python -m pytest -q --basetemp=.pytest_tmp
 
 # 云端探测（key / 模型 / 思考模式 / 基线延迟）
@@ -56,7 +56,7 @@ IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` �
 ## 目录地图
 
 ```
-protocol.md             冻结的口径（v1.1）—— 唯一准绳
+protocol.md             冻结的口径（v1.2）—— 唯一准绳
 config/bench.yaml       bench 与三个 agent 的配置（每次 run 的 manifest 记它的 hash）
 src/ebp/core.py         manifest / 分位数 / 判据（设计线 α=0.5、阈值 δ=4.0）
 src/ebp/harness.py      三条路径 P0 / P1 / P2、summary、写盘
@@ -64,13 +64,13 @@ src/ebp/agents.py       RuleAgent / LocalLLMAgent(Ollama) / CloudLLMAgent(DeepSe
 src/ebp/opcua_server.py OPC UA 服务端与客户端
 src/ebp/bus.py          MQTT 总线与 Spool（零丢失）
 scripts/                四个可执行入口 + sync.sh（commit + push）
-tests/                  27 项断言
+tests/                  31 项断言
 results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
 ```
 
 ## 当前状态（2027-01-01）
 
-- 测试：`27 passed`；规则代理 A0 已有基线 run（P0 500、P1 200、P2 broker 100）。
+- 测试：`31 passed`；规则代理 A0 已有基线 run（P0 500、P1 200、P2 broker 100）。
 - 云端：`check_cloud.py --n 5` 已通过 —— `deepseek-flash`、`thinking: disabled`、
   `reasoning_tokens=0`、JSON 解析成功、[4] 中位 443 ms（min 373 / max 611）。
 - 端点对 `seed` 返回 HTTP 200（只说明接受参数）：**不改 v1.1 口径**，仍用 3 次独立 replicate

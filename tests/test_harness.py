@@ -26,6 +26,10 @@ async def test_p0_in_controller(tmp_path: Path):
     m = json.loads((run_dir / "manifest.json").read_text())
     assert m["agent"] == "A0-rule"
     assert m["config_hash"]
+    # effective agent config is recorded (config_hash only covers BenchSpec)
+    assert m["agent_config"]["kind"] == "rule"
+    assert m["agent_config"]["gain_per_um"] == 0.02
+    assert m["agent_config_hash"]
 
 
 async def test_p1_opcua_roundtrip(tmp_path: Path):

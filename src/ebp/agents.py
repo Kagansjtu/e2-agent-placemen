@@ -29,6 +29,30 @@ SYSTEM_PROMPT = (
     "No prose, no units, no markdown."
 )
 
+# --------------------------------------------------------------------------- #
+# Output-length manipulation: the P3 x-axis
+# --------------------------------------------------------------------------- #
+#
+# A max_tokens cap does not set how long the model writes.  With the base
+# prompt the reply is a 10-token JSON object whether the cap is 16 or 64
+# (void run 20270101T091144381Z-fcf6d6a7-s0, protocol.md v1.2 notes).  To move
+# the *measured* output length we append one instruction asking for a
+# deterministic padding array 1..K.  Both arms of the P3 comparison carry the
+# same instruction skeleton and the same cap; only K differs, so prompt
+# length and max_tokens are held constant and N_out is the only intended
+# difference.  With pad_k <= 0 the prompt is byte-identical to SYSTEM_PROMPT,
+# so the base runs (A2 3x3) remain comparable.
+
+
+def system_prompt(pad_k: int = 0) -> str:
+    if pad_k <= 0:
+        return SYSTEM_PROMPT
+    return SYSTEM_PROMPT + (
+        ' Additionally include a field "pad": a JSON array listing the integers '
+        f"1 to {pad_k} in ascending order, one entry per element, no ellipsis."
+    )
+
+
 
 @dataclass
 class AgentResult:
@@ -91,6 +115,14 @@ class RuleAgent:
     gain_per_um: float = 0.02
     sleep_s: float = 0.0
 
+    def describe(self) -> dict[str, Any]:
+        return {
+            "kind": "rule",
+            "name": self.name,
+            "gain_per_um": self.gain_per_um,
+            "sleep_s": self.sleep_s,
+        }
+
     async def decide(self, obs: dict[str, float]) -> AgentResult:
         if self.sleep_s > 0:
             await asyncio.sleep(self.sleep_s)
@@ -113,7 +145,22 @@ class LocalLLMAgent:
     seed: int = 0
     keep_alive: str = "30m"
     timeout_s: float = 60.0
+    pad_k: int = 0                 # >0: append the pad-array instruction (P3 arm)
     _client: httpx.AsyncClient | None = field(default=None, init=False, repr=False)
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "kind": "local",
+            "name": self.name,
+            "model": self.model,
+            "base_url": self.base_url,
+            "max_tokens": self.max_tokens,
+            "temperature": self.temperature,
+            "seed": self.seed,
+            "keep_alive": self.keep_alive,
+            "timeout_s": self.timeout_s,
+            "pad_k": self.pad_k,
+        }
 
     def _http(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -134,7 +181,7 @@ class LocalLLMAgent:
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt(self.pad_k)},
                 {"role": "user", "content": json.dumps(obs, sort_keys=True)},
             ],
             "stream": False,
@@ -180,7 +227,25 @@ class CloudLLMAgent:
     extra_body: dict[str, Any] | None = None   # provider-specific switches, e.g. {"thinking": {"type": "disabled"}}
     timeout_s: float = 30.0
     max_retries: int = 2
+    pad_k: int = 0                 # >0: append the pad-array instruction (P3 arm)
     _client: httpx.AsyncClient | None = field(default=None, init=False, repr=False)
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "kind": "cloud",
+            "name": self.name,
+            "model": self.model,
+            "base_url": self.base_url,
+            "api_key_env": self.api_key_env,
+            "max_tokens": self.max_tokens,
+            "temperature": self.temperature,
+            "send_seed": self.send_seed,
+            "extra_body": self.extra_body,
+            "timeout_s": self.timeout_s,
+            "max_retries": self.max_retries,
+            "pad_k": self.pad_k,
+            "prompt_chars": len(system_prompt(self.pad_k)),
+        }
 
     def _http(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -205,7 +270,7 @@ class CloudLLMAgent:
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt(self.pad_k)},
                 {"role": "user", "content": json.dumps(obs, sort_keys=True)},
             ],
             "temperature": self.temperature,

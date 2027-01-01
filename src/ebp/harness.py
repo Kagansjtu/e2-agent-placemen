@@ -269,8 +269,16 @@ class BenchSpec:
 
 async def run_bench(agent: Agent, spec: BenchSpec) -> dict[str, Any]:
     cfg = spec.as_config()
-    manifest = core.build_manifest(cfg, spec.seed, notes=spec.notes,
-                                   extra={"agent": agent.name, "bus_mode": spec.bus_mode})
+    extra: dict[str, Any] = {"agent": agent.name, "bus_mode": spec.bus_mode}
+    describe = getattr(agent, "describe", None)
+    if callable(describe):
+        # Record the *effective* agent configuration (CLI overrides included).
+        # config_hash only covers BenchSpec, so without this a --max-tokens or
+        # --pad-k override would be invisible in the manifest.
+        acfg = describe()
+        extra["agent_config"] = acfg
+        extra["agent_config_hash"] = core.config_hash(acfg)
+    manifest = core.build_manifest(cfg, spec.seed, notes=spec.notes, extra=extra)
     run_dir = Path(spec.out_root) / spec.experiment
 
     if spec.path == "P0":
@@ -331,6 +339,10 @@ def summarize(samples: list[core.LatencySample], spec: BenchSpec, agent_name: st
         "tokens": {
             "out_mean": (sum(s.out_tokens for s in ok_samples) / len(ok_samples)) if ok_samples else 0.0,
             "prompt_mean": (sum(s.prompt_tokens for s in ok_samples) / len(ok_samples)) if ok_samples else 0.0,
+            # median of the measured output length: this, not max_tokens, is
+            # the P3 x-axis (see agents.system_prompt / protocol.md v1.2)
+            "out_p50": core.summarize_latency([float(s.out_tokens) for s in ok_samples], seed=spec.seed)["p50"]
+            if ok_samples else 0.0,
         },
         "note_counts": _counts(ok_samples),
     }

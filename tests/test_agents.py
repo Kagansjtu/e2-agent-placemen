@@ -68,3 +68,41 @@ def test_spool_loses_nothing_and_marks_sent(tmp_path: Path):
     # replay after the link comes back: nothing left, nothing duplicated
     assert asyncio.run(sp.flush_async(fake_publish)) == 0
     sp.close()
+
+
+# --------------------------------------------------------------------------- #
+# P3 output-length arm: pad prompt + effective-config manifest
+# --------------------------------------------------------------------------- #
+
+
+def test_pad_prompt_is_byte_identical_when_disabled():
+    from ebp.agents import SYSTEM_PROMPT, system_prompt
+
+    assert system_prompt(0) == SYSTEM_PROMPT
+    assert system_prompt(-1) == SYSTEM_PROMPT
+    assert system_prompt(1).startswith(SYSTEM_PROMPT)
+    assert system_prompt(1) != SYSTEM_PROMPT
+
+
+def test_pad_prompt_only_k_changes_between_arms():
+    from ebp.agents import system_prompt
+
+    p1, p60 = system_prompt(1), system_prompt(60)
+    assert "1 to 1" in p1 and "1 to 60" in p60
+    # identical instruction skeleton: swapping K is the only text difference
+    assert p60.replace("1 to 60", "1 to 1") == p1
+
+
+def test_describe_exposes_effective_config_without_secrets():
+    a = CloudLLMAgent(max_tokens=256, pad_k=60,
+                      extra_body={"thinking": {"type": "disabled"}})
+    d = a.describe()
+    assert d["max_tokens"] == 256 and d["pad_k"] == 60
+    assert d["extra_body"] == {"thinking": {"type": "disabled"}}
+    assert d["api_key_env"] == "E2_CLOUD_KEY"
+    assert "key" not in {k.lower() for k in d}  # the value itself is never read in
+
+
+def test_local_describe_records_pad_k():
+    d = LocalLLMAgent(pad_k=1, max_tokens=256).describe()
+    assert d["kind"] == "local" and d["pad_k"] == 1 and d["max_tokens"] == 256

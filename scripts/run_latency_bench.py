@@ -37,6 +37,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--model", default=None)
     ap.add_argument("--max-tokens", type=int, default=None)
+    ap.add_argument("--pad-k", type=int, default=None,
+                    help="P3 output-length arm: append the pad-array 1..K instruction (0 = base prompt)")
     ap.add_argument("--timeout", type=float, default=None)
     ap.add_argument("--bus-mode", choices=["inproc", "broker"], default=None)
     ap.add_argument("--warmup", type=int, default=None)
@@ -56,6 +58,8 @@ def main() -> int:
         agent_cfg["model"] = args.model
     if args.max_tokens is not None:
         agent_cfg["max_tokens"] = args.max_tokens
+    if args.pad_k is not None:
+        agent_cfg["pad_k"] = args.pad_k
     if args.path in ("P1", "P2") and "name" not in agent_cfg:
         agent_cfg["name"] = f"A-{args.agent}"
 
@@ -90,6 +94,9 @@ def main() -> int:
                 await close()
 
     out = asyncio.run(_go())
+    describe = getattr(agent, "describe", None)
+    if callable(describe):
+        out["agent_config"] = describe()
     print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0
 
