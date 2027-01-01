@@ -3,13 +3,13 @@
 **项目**：第二篇论文 *Where May an Agent Sit?* 的 E2 时延测试台。测 LLM / 规则代理在
 IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` 判定它能落在哪一层（L1–L6）。
 
-**唯一口径**：`protocol.md`（v1.2）。README 只作导航；两者冲突时以 protocol 为准。
+**唯一口径**：`protocol.md`（v1.3）。README 只作导航；两者冲突时以 protocol 为准。
 
 ## 硬约束（违反任何一条，停下问人，不要继续）
 
 1. **判据与阈值冻结**：`alpha = 0.5`、`delta_crit = 4.0`、`U = L95 + 3σ`。
    `tests/` 已锁定这几项；要改语义必须升协议版本，不能只改代码。
-2. **改协议先升版本**：在 `protocol.md` 的修订表加一行（v1.2），写明日期、改了什么、为什么。
+2. **改协议先升版本**：在 `protocol.md` 的修订表加一行（v1.3），写明日期、改了什么、为什么。
 3. **`results/` 只读**：`results/e2_latency/<run_id>/{manifest.json,raw.csv,summary.json}`
    既是产物也是证据。不覆盖、不改写、不删除、不重命名已存在的 run 目录（代码有存在性保护，
    不许绕过）。要重跑就换新 run。
@@ -23,6 +23,9 @@ IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` �
 9. **同组比较在 2 小时窗口内**：参见 protocol §随机化。跨窗口的数据不得拼成一组。
 10. **不动 `config/bench.yaml` 的口径字段**：`n`、`warmup`、`send_seed`、`extra_body`。
     确需改时先把理由写进 `--notes`，再跑。
+11. **因子 C/D 只走命令行**：`--load L1|L2`、`--fault N1` 由脚本自己起加载进程 / 用户态中继，
+    manifest 自动记 `load` / `fault` / `fault_injection`。**不得手改这些字段**，也不得
+    在不开 `--load/--fault` 的情况下把场次标成 L2/N1（v1.3 §5.6）。
 
 ## 每步的工作方式（重要）
 
@@ -36,7 +39,7 @@ IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` �
 ## 命令速查
 
 ```bash
-# 测试（必须 31 passed）
+# 测试（必须 36 passed）
 .venv/bin/python -m pytest -q --basetemp=.pytest_tmp
 
 # 云端探测（key / 模型 / 思考模式 / 基线延迟）
@@ -49,7 +52,18 @@ IIoT 控制环里的端到端时延，并用判据 `U = L95 + 3σ ≤ α·T_c` �
 .venv/bin/python scripts/run_broker.py            # 另一个终端；直到 Ctrl-C
 .venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 0 --bus-mode broker
 
-# 把若干 run 汇成一张表
+# 因子 C：背景负载（L1 遥测 100 Hz；L2 再加 8 个 1 kHz 订阅）
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 1 \
+  --bus-mode broker --load L2 --notes "A2-P2-C2-L2N0-r1"
+
+# 因子 D：网络故障（N1 = 50 ms RTT + 1% 丢包，用户态中继；只限 cloud）
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 2 \
+  --bus-mode broker --fault N1 --notes "A2-P2-C4-L0N1-r2"
+
+# X3 正式扫频（纯本地，免费）
+.venv/bin/python scripts/run_plant_sweep.py --tau 3 --seeds 30
+
+# 把若干 run 汇成一张表（带 ld / flt / pad / out 列）
 .venv/bin/python scripts/summarize_runs.py results/e2_latency/<run_id1> results/e2_latency/<run_id2>
 ```
 
@@ -63,17 +77,18 @@ src/ebp/harness.py      三条路径 P0 / P1 / P2、summary、写盘
 src/ebp/agents.py       RuleAgent / LocalLLMAgent(Ollama) / CloudLLMAgent(DeepSeek)
 src/ebp/opcua_server.py OPC UA 服务端与客户端
 src/ebp/bus.py          MQTT 总线与 Spool（零丢失）
-scripts/                四个可执行入口 + sync.sh（commit + push）
-tests/                  31 项断言
+src/ebp/impair.py       N1 的用户态 TCP 中继（延迟 + 扣留式丢包），manifest 标 userspace-tcp-relay
+scripts/                六个可执行入口（含 run_bg_load.py 背景负载、run_plant_sweep.py X3）+ sync.sh
+tests/                  36 项断言
 results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
 ```
 
-## 当前状态（2027-01-01）
+## 当前状态（2027-01-01，protocol v1.3）
 
-- 测试：`31 passed`；规则代理 A0 已有基线 run（P0 500、P1 200、P2 broker 100）。
-- 云端：`check_cloud.py --n 5` 已通过 —— `deepseek-flash`、`thinking: disabled`、
-  `reasoning_tokens=0`、JSON 解析成功、[4] 中位 443 ms（min 373 / max 611）。
-- 端点对 `seed` 返回 HTTP 200（只说明接受参数）：**不改 v1.1 口径**，仍用 3 次独立 replicate
-  （`send_seed: false`）。理由见 protocol §注（seed）。
-- 待跑：A2 云端 P1 ×3、P2（broker）×3 —— 见 `NEXT_STEPS.md`。
-- 之后才轮到：A1 本地 3B、N1/N2 故障注入、X4 企业案例、X3 边界补点。
+- 测试：`36 passed`。
+- 已有正式数据：基础 6 格（A2 P1×3、P2×3；其中 2 格 `git_dirty` 待 B 块重跑）、
+  P3 三臂九格（`pad_k` 1/16/100，实测 16/61/313 token）、A0 规则代理基线（旧，n 不足）。
+- 本轮待跑（见 `NEXT_STEPS.md`）：块 R（X3 正式扫频）、块 A0（n=1000）、块 B（基础 6 格清洁树重跑）、
+  块 C（C/D 因子：L0×2、L1、L2×2、N1）。**A1 本地臂与 N2 本轮不做**（v1.3 范围决定）。
+- 冒烟已验证（数据入 /tmp，不进论文）：N1 中继 1 条连接 49 块、扣留 1 块；L2 加载 100 Hz 写 + 8 订阅 ≈500–900 通知/s；
+  L2 负载下规则代理 P2 3000 次 p50 2.13 ms、p95 4.13 ms、零超时。

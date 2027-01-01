@@ -228,6 +228,7 @@ class CloudLLMAgent:
     timeout_s: float = 30.0
     max_retries: int = 2
     pad_k: int = 0                 # >0: append the pad-array instruction (P3 arm)
+    proxy: str | None = None       # explicit HTTP proxy (N1 relay); None = direct
     _client: httpx.AsyncClient | None = field(default=None, init=False, repr=False)
 
     def describe(self) -> dict[str, Any]:
@@ -244,6 +245,7 @@ class CloudLLMAgent:
             "timeout_s": self.timeout_s,
             "max_retries": self.max_retries,
             "pad_k": self.pad_k,
+            "proxy": self.proxy,
             "prompt_chars": len(system_prompt(self.pad_k)),
         }
 
@@ -253,6 +255,7 @@ class CloudLLMAgent:
                 base_url=self.base_url,
                 timeout=self.timeout_s,
                 headers={"Authorization": f"Bearer {os.environ.get(self.api_key_env, '')}"},
+                proxy=self.proxy,
             )
         return self._client
 

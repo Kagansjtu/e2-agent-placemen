@@ -57,7 +57,7 @@ def main() -> int:
         ap.error("give at least one run directory")
 
     header = (
-        f"{'run_id':<34} {'agent':<13} {'path':<4} {'bus_mode':<8} {'seed':>4} {'n_ok':>5} "
+        f"{'run_id':<34} {'agent':<13} {'path':<4} {'bus_mode':<8} {'ld':<3} {'flt':<3} {'seed':>4} {'n_ok':>5} "
         f"{'pad':>3} {'out':>4} "
         f"{'p50':>8} {'p95':>8} {'p99':>8} {'std':>7} {'p95_ci95':<20} "
         f"{'Tmin_ms':>8}  L1..L6"
@@ -85,8 +85,11 @@ def main() -> int:
         tok = s.get("tokens") or {}
         out_p50 = tok.get("out_p50", tok.get("out_mean"))  # older summaries lack out_p50
         out_txt = "-" if out_p50 is None else f"{out_p50:.0f}"
+        load_lvl = (s.get("load") or {}).get("level") or m.get("load", "-")
+        fault_lvl = (s.get("fault") or {}).get("level") or m.get("fault", "-")
         row = (
             f"{d.name:<34} {s.get('agent', '-'):<13} {s.get('path', '-'):<4} {s.get('bus_mode', '-'):<8} "
+            f"{load_lvl:<3} {fault_lvl:<3} "
             f"{s.get('seed', 0):>4} {s.get('n_ok', 0):>5} "
             f"{str(pad):>3} {out_txt:>4} "
             f"{num(lat.get('p50', float('nan'))):>8} {num(lat.get('p95', float('nan'))):>8} "

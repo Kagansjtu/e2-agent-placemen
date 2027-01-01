@@ -5,6 +5,8 @@ bench:
   endpoint: "opc.tcp://127.0.0.1:4841/ebp/"
   bus_mode: inproc          # inproc | broker   (broker = reportable P2 numbers)
   tick_ms: 0.5              # detection poll granularity; enters the detect leg
+  load: L0                  # factor C: L0 none | L1 telemetry 100 Hz | L2 L1 + 1 kHz x 8 subscription
+  fault: N0                 # factor D: N0 none | N1 50 ms RTT + 1% loss (userspace relay)
   timeout_s: 15.0
   n:
     rule: 1000
@@ -41,3 +43,12 @@ agents:
         type: disabled
     timeout_s: 30.0
     max_retries: 2
+
+# factor D, N1: 50 ms RTT + 1% loss on the model link.  Applied by a userspace
+# TCP relay (src/ebp/impair.py) because pf/dummynet needs root on this host;
+# manifest records fault_injection = userspace-tcp-relay.
+faults:
+  N1:
+    rtt_ms: 50
+    loss: 0.01
+    hold_ms: 200

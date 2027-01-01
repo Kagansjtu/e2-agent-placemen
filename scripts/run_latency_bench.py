@@ -8,6 +8,12 @@ Examples
     python scripts/run_latency_bench.py --agent local --path P2 --n 200 --model qwen2.5:7b-instruct-q4_K_M
     python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --model deepseek-chat
 
+Factors C/D (protocol v1.3):
+    --load L1|L2   spawn scripts/run_bg_load.py as a separate process (telemetry 100 Hz,
+                   L2 adds one OPC UA subscription at 1 kHz x 8 items)
+    --fault N1     50 ms RTT + 1% loss on the model link through a userspace TCP relay
+                   (manifest records fault_injection = userspace-tcp-relay; cloud only)
+
 Every invocation writes an immutable run directory under results/e2_latency/.
 """
 from __future__ import annotations
@@ -26,6 +32,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from ebp.agents import make_agent  # noqa: E402
 from ebp.core import load_dotenv  # noqa: E402
 from ebp.harness import BenchSpec, run_bench  # noqa: E402
+from ebp.impair import ImpairRelay  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -42,6 +49,11 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--timeout", type=float, default=None)
     ap.add_argument("--bus-mode", choices=["inproc", "broker"], default=None)
     ap.add_argument("--warmup", type=int, default=None)
+    ap.add_argument("--load", choices=["L0", "L1", "L2"], default=None,
+                    help="factor C background load: L0 none, L1 telemetry 100 Hz, "
+                         "L2 = L1 + one OPC UA subscription at 1 kHz x 8")
+    ap.add_argument("--fault", choices=["N0", "N1"], default=None,
+                    help="factor D network fault: N1 = 50 ms RTT + 1%% loss (userspace TCP relay)")
     ap.add_argument("--notes", default="")
     ap.add_argument("--out", default=None)
     return ap.parse_args()
@@ -72,8 +84,22 @@ def main() -> int:
         tick_s=float(bench_cfg.get("tick_ms", 0.5)) / 1e3,
         endpoint=bench_cfg.get("endpoint", "opc.tcp://127.0.0.1:4841/ebp/"),
         out_root=args.out or str(ROOT / "results"),
+        load=args.load or bench_cfg.get("load", "L0"),
+        fault=args.fault or bench_cfg.get("fault", "N0"),
         notes=args.notes,
     )
+
+    relay = None
+    if spec.fault == "N1":
+        if args.agent != "cloud":
+            raise SystemExit("--fault N1 impairs the link to the model endpoint: cloud agent only")
+        fcfg = dict((cfg.get("faults") or {}).get("N1", {}))
+        relay = ImpairRelay(rtt_ms=float(fcfg.get("rtt_ms", 50.0)),
+                            loss=float(fcfg.get("loss", 0.01)),
+                            hold_ms=float(fcfg.get("hold_ms", 200.0)))
+        relay.start()
+        agent_cfg["proxy"] = relay.url
+        spec.fault_injection = "userspace-tcp-relay"
 
     agent = make_agent(args.agent, agent_cfg)
     warmup = args.warmup if args.warmup is not None else (
@@ -87,13 +113,20 @@ def main() -> int:
                 discarded = await fn(warmup)
                 print(f"# warmup discarded: {[round(x, 1) for x in discarded]} ms", file=sys.stderr)
         try:
-            return await run_bench(agent, spec)
+            return await run_bench(
+                agent, spec,
+                extra_summary=(lambda: {"impair": relay.stats()}) if relay is not None else None,
+            )
         finally:
             close = getattr(agent, "aclose", None)
             if close is not None:
                 await close()
 
-    out = asyncio.run(_go())
+    try:
+        out = asyncio.run(_go())
+    finally:
+        if relay is not None:
+            relay.stop()
     describe = getattr(agent, "describe", None)
     if callable(describe):
         out["agent_config"] = describe()

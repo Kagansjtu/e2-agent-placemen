@@ -20,6 +20,10 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import subprocess
+import sys
+import threading
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -28,6 +32,9 @@ from . import core
 from .agents import Agent, AgentResult
 from .bus import InProcBus, MqttBus
 from .opcua_server import DEFAULT_ENDPOINT, BenchClient, BenchServer
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+LOADGEN = REPO_ROOT / "scripts" / "run_bg_load.py"
 
 
 # --------------------------------------------------------------------------- #
@@ -259,6 +266,11 @@ class BenchSpec:
     mqtt_port: int = 1883
     experiment: str = "e2_latency"
     out_root: str | Path = "results"
+    # factor C: L0 none | L1 telemetry 100 Hz | L2 L1 + OPC UA subscription 1 kHz x 8
+    load: str = "L0"
+    # factor D: N0 none | N1 50 ms RTT + 1% loss
+    fault: str = "N0"
+    fault_injection: str = "none"   # none | userspace-tcp-relay | pf-dummynet
     notes: str = ""
 
     def as_config(self) -> dict[str, Any]:
@@ -267,9 +279,65 @@ class BenchSpec:
         return d
 
 
-async def run_bench(agent: Agent, spec: BenchSpec) -> dict[str, Any]:
+class _BgLoad:
+    """A separate process that loads the bench host (factor C, L1/L2)."""
+
+    def __init__(self, level: str, endpoint: str) -> None:
+        self.level = level
+        self.endpoint = endpoint
+        self.lines: deque[str] = deque(maxlen=200)
+        self._proc: subprocess.Popen | None = None
+        self._reader: threading.Thread | None = None
+
+    def start(self) -> None:
+        self._proc = subprocess.Popen(
+            [sys.executable, str(LOADGEN), "--mode", self.level, "--endpoint", self.endpoint],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+        )
+
+        def _read() -> None:
+            assert self._proc is not None and self._proc.stdout is not None
+            for line in self._proc.stdout:
+                self.lines.append(line.strip())
+
+        self._reader = threading.Thread(target=_read, daemon=True)
+        self._reader.start()
+
+    def stop(self) -> dict[str, Any]:
+        if self._proc is None:
+            return {}
+        try:
+            self._proc.terminate()
+            self._proc.wait(timeout=8)
+        except Exception:
+            try:
+                self._proc.kill()
+            except Exception:
+                pass
+        if self._reader is not None:
+            self._reader.join(timeout=2)
+        last: dict[str, Any] = {}
+        for line in reversed(self.lines):
+            if line.startswith("{"):
+                try:
+                    last = json.loads(line)
+                    break
+                except json.JSONDecodeError:
+                    continue
+        return last
+
+
+async def run_bench(
+    agent: Agent, spec: BenchSpec, extra_summary: Callable[[], dict[str, Any]] | None = None
+) -> dict[str, Any]:
     cfg = spec.as_config()
-    extra: dict[str, Any] = {"agent": agent.name, "bus_mode": spec.bus_mode}
+    extra: dict[str, Any] = {
+        "agent": agent.name,
+        "bus_mode": spec.bus_mode,
+        "load": spec.load,
+        "fault": spec.fault,
+        "fault_injection": spec.fault_injection,
+    }
     describe = getattr(agent, "describe", None)
     if callable(describe):
         # Record the *effective* agent configuration (CLI overrides included).
@@ -281,37 +349,52 @@ async def run_bench(agent: Agent, spec: BenchSpec) -> dict[str, Any]:
     manifest = core.build_manifest(cfg, spec.seed, notes=spec.notes, extra=extra)
     run_dir = Path(spec.out_root) / spec.experiment
 
-    if spec.path == "P0":
-        samples = await _p0(agent, spec.n, spec.seed, spec.timeout_s, None)
-    elif spec.path == "P1":
-        srv = BenchServer(spec.endpoint)
-        await srv.start()
-        cli = BenchClient(spec.endpoint)
-        await cli.connect()
-        try:
-            samples = await _p1(agent, cli, spec.n, spec.seed, spec.timeout_s, spec.tick_s)
-        finally:
-            await cli.disconnect()
-            await srv.stop()
-    elif spec.path == "P2":
-        srv = BenchServer(spec.endpoint)
-        await srv.start()
-        cli = BenchClient(spec.endpoint)
-        await cli.connect()
-        bus = InProcBus() if spec.bus_mode == "inproc" else MqttBus(spec.mqtt_host, spec.mqtt_port)
-        if isinstance(bus, MqttBus):
-            await bus.connect()
-        bridge = _Bridge(cli, bus, spec.tick_s)
-        try:
-            samples = await _p2(agent, srv, bridge, bus, spec.n, spec.seed, spec.timeout_s, spec.tick_s)
-        finally:
-            await bus.aclose()
-            await cli.disconnect()
-            await srv.stop()
-    else:
-        raise ValueError(f"unknown path: {spec.path}")
+    bg: _BgLoad | None = None
+    if spec.load != "L0":
+        if spec.path == "P0":
+            raise ValueError("background load L1/L2 needs an OPC UA server (path P1/P2)")
+        bg = _BgLoad(spec.load, spec.endpoint)
+        bg.start()
+    observed: dict[str, Any] = {}
+    try:
+        if spec.path == "P0":
+            samples = await _p0(agent, spec.n, spec.seed, spec.timeout_s, None)
+        elif spec.path == "P1":
+            srv = BenchServer(spec.endpoint)
+            await srv.start()
+            cli = BenchClient(spec.endpoint)
+            await cli.connect()
+            try:
+                samples = await _p1(agent, cli, spec.n, spec.seed, spec.timeout_s, spec.tick_s)
+            finally:
+                await cli.disconnect()
+                await srv.stop()
+        elif spec.path == "P2":
+            srv = BenchServer(spec.endpoint)
+            await srv.start()
+            cli = BenchClient(spec.endpoint)
+            await cli.connect()
+            bus = InProcBus() if spec.bus_mode == "inproc" else MqttBus(spec.mqtt_host, spec.mqtt_port)
+            if isinstance(bus, MqttBus):
+                await bus.connect()
+            bridge = _Bridge(cli, bus, spec.tick_s)
+            try:
+                samples = await _p2(agent, srv, bridge, bus, spec.n, spec.seed, spec.timeout_s, spec.tick_s)
+            finally:
+                await bus.aclose()
+                await cli.disconnect()
+                await srv.stop()
+        else:
+            raise ValueError(f"unknown path: {spec.path}")
+    finally:
+        if bg is not None:
+            observed = bg.stop()
 
     summary = summarize(samples, spec, agent.name)
+    summary["load"] = {"level": spec.load, "observed": observed}
+    summary["fault"] = {"level": spec.fault, "injection": spec.fault_injection}
+    if extra_summary is not None:
+        summary.update(extra_summary())
     core.write_run(run_dir, manifest, [s.to_row() for s in samples], summary)
     return {"run_dir": str(run_dir / manifest["run_id"]), "summary": summary,
             "manifest_run_id": manifest["run_id"]}

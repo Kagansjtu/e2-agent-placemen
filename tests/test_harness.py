@@ -73,3 +73,20 @@ def test_loop_classes_acceptance_table_is_complete():
     rule = core.AdmissibilityRule()
     assert not rule.admissible(1000.0, 100.0, 0.1)
     assert rule.verdict(1000.0, 100.0, 60.0) == "admissible"
+
+
+async def test_manifest_records_factors_c_and_d(tmp_path: Path):
+    spec = BenchSpec(path="P0", n=3, seed=5, out_root=tmp_path)
+    out = await run_bench(RuleAgent(), spec)
+    m = json.loads((Path(out["run_dir"]) / "manifest.json").read_text())
+    assert m["load"] == "L0" and m["fault"] == "N0"
+    assert m["fault_injection"] == "none"
+    assert m["config"]["load"] == "L0"
+    assert out["summary"]["load"]["level"] == "L0"
+    assert out["summary"]["fault"] == {"level": "N0", "injection": "none"}
+
+
+async def test_load_requires_an_opcua_server(tmp_path: Path):
+    spec = BenchSpec(path="P0", n=2, seed=6, out_root=tmp_path, load="L1")
+    with pytest.raises(ValueError):
+        await run_bench(RuleAgent(), spec)

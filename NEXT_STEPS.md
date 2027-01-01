@@ -1,151 +1,126 @@
-# NEXT_STEPS — 云端 A2 的六个正式单元（做完就是论文的第一张实测表）
+# NEXT_STEPS — 第三轮：收尾四块（R / A0 / B / C）
 
-**为什么是这一步**：判据里 "谁在拖时间" 目前只有 A0 规则代理的基线；要支撑 P2（LLM 时延由推理腿
-主导），必须拿到 A2（云端 LLM）走 P1 与 P2 的实测分布。这是第一批正式数据。
+> 前两轮已完成：① 基础 6 格（A2 P1/P2）；② P3 输出长度九格（v1.2）。两轮的单子见 git 历史（v1.1 / v1.2 commit）。
+> 本轮只做**协议 v1.3 §5.3 矩阵里剩下的四块**。每块跑完停下汇报，等用户确认再进下一块。
 
-**前置**：cwd 在 `e2-agent-placement/`；`.env` 有 `E2_CLOUD_KEY`（git-ignored）。
-**规模**：6 个 run × n=200；每个约 2–3 分钟；全组约 15–20 分钟；费用 1 元量级。
-**时窗**：协议要求同组比较落在同一 2 小时窗口——本次 6 个 run 必须一口气做完。
+**统一前置**：cwd 在 `e2-agent-placement/`；`.env` 里有 `E2_CLOUD_KEY`（git-ignored）；
+broker 在 1883 上听着（`lsof -i :1883` 应有进程；没起就 `scripts/run_broker.py`）。
+**统一交付**：每块跑完，把 `summarize_runs` 那张表 + 首末 `created_utc` 原样贴回。
 
-**执行顺序（已事先定死，不临场挑）**——协议 §随机化 要求不同格子间交错：
-
-| 序号 | 单元 | 命令要点 |
-|---|---|---|
-| ① | P1  r0 | `--path P1 --seed 0` |
-| ② | P2  r1 | `--path P2 --seed 1 --bus-mode broker` |
-| ③ | P1  r2 | `--path P1 --seed 2` |
-| ④ | P2  r0 | `--path P2 --seed 0 --bus-mode broker` |
-| ⑤ | P1  r1 | `--path P1 --seed 1` |
-| ⑥ | P2  r2 | `--path P2 --seed 2 --bus-mode broker` |
-
-（`--seed` 在 v1.1 里只是 replicate 序号，不是采样种子；`send_seed: false` 保持不动。）
-
----
-
-## Step 0 — 自检（≈1 分钟，不要跳）
-
-```bash
-.venv/bin/python -m pytest -q --basetemp=.pytest_tmp        # 期望 31 passed
-.venv/bin/python scripts/check_cloud.py --n 5               # 期望 VERDICT: OK；[4] 中位 ~443 ms
-git check-ignore -v .env                                    # 期望打印 .gitignore:...:.env
-```
-
-**验收**：三条都如注。**做完停，向用户报告三行结果，等确认再进 Step 1。**
-
----
-
-## Step 1 — 起 broker（整组期间一直开着）
-
-```bash
-.venv/bin/python scripts/run_broker.py
-```
-等到画面出现 `[broker] listening on mqtt://127.0.0.1:1883`。
-**另一个终端**接着做 Step 2；broker 窗口不要关。
-
----
-
-## Step 2 — 按上面的顺序跑六个 run
-
-通用模板（把 `<...>` 换成表里的值）：
-
-```bash
-.venv/bin/python scripts/run_latency_bench.py \
-  --agent cloud --path <P1|P2> --n 200 --seed <0|1|2> \
-  --notes "A2-<P1|P2>-L0-r<0|1|2>" [--bus-mode broker]
-```
-`--bus-mode broker` 只在 P2 加。
-
-**每条命令跑完，先看这三个地方，再跑下一条**：
-
-1. 屏幕上的 `# warmup discarded: [...] ms`（stderr，3 个数）——出现了才说明 warmup 生效；
-2. 末尾 JSON 里的 `run_dir`（形如 `results/e2_latency/20270101T…-…-s0`）和 `manifest_run_id`；
-3. `summary.json` 里这几个数：`n_ok`（应 200）、`n_failed`（应 0）、
-   `latency_ms.{p50,p95,p99,std,p95_ci95}`、`legs_ms.{detect,infer,commit}.p50`。
-
-**验收（每个 run）**：
-
-- `n_ok == 200`；`n_failed == 0`（若有 >0：照实记，别删；删失率 >5% 的一格 p95 只能作下界报）
-- `manifest.json`：`agent == "A2-cloud-llm"`、`bus_mode` 对（P1 应为 `inproc`，P2 必须 `broker`）
-  且 `config.path` 是实际跑的路径
-- 量级自查：`latency_ms.p50` 应在 400–700 ms；`legs_ms.infer.p50` 应占总时延 90% 以上
-  （若 `infer` 占比很低 → 管道接错了，停下报告）
-
-**把这些数贴回来：每个 run 一行**（run_id、n_ok、p50、p95、p99、σ、p95_ci95、legs 三段中位、
-耗时）。
-
-**常见故障**：
-
-- 连不上 broker / 1883 被占 → 先 `lsof -i :1883` 看占用的进程，别杀，先报告；
-- HTTP 429 / 5xx 大量出现 → 停，把 stderr 贴出来（已配 `max_retries: 2`，别再加）；
-- `n_failed > 0` → 仍继续；整组跑完后统一汇报。
-
----
-
-## Step 3 — 停 broker
-
-Ctrl-C 那个窗口，看到 `[broker] stopped`；确认 1883 已释放（`lsof -i :1883` 为空）。
-
----
-
-## Step 4 — 六行汇总成一张表
-
-```bash
-.venv/bin/python scripts/summarize_runs.py results/e2_latency/<run_id_1> ... results/e2_latency/<run_id_6>
-```
-
-**验收**：6 行、`n_ok=200`、P2 三行 `bus_mode=broker`；
-记下首末 run 的 `manifest.created_utc` 是否落在 2 小时内。
-
-**把这张表原样贴给用户**，然后停。下一步（A1 本地 / 故障注入 N1·N2）另开单子。
-
-
----
-
-# 第二轮：P3 输出长度三臂（v1.2 新增，Step 5）
-
-**为什么**：P3 的 x 轴必须是**实测** out_tokens，不是 `max_tokens`。上一格 `--max-tokens 64`
-（run `20270101T091144381Z-fcf6d6a7-s0`）输出仍 10.365 tokens、p50 393.8 ms——**已按 v1.2 作废、不进主表**
-（保留不删）。现在改用受控填充指令 `pad_k`：要求回复带 `"pad":[1..K]`，输出长度确定性。
-`pad_k<=0` 时 prompt 与基础 6 格逐字节相同，所以那 6 格仍然有效。
-
-**规模**：9 个 run（3 臂 × 3 replicate）× n=200，P2/broker/L0，统一 `max_tokens=384`；
-E0≈1.5 min、E1≈2 min、E2≈3.5 min 每条 → 全组约 **20–25 分钟**。**同一 2 小时窗口内做完。**
-**前置**：broker 还开着（1883 在听）；cwd 在 `e2-agent-placement/`。
-
-**执行顺序（已定死）**：
-
-| 序号 | 臂 | `--pad-k` | `--seed` | 备注前缀 |
+| 块 | 内容 | 花不花钱 | 预计 | 独占 2 h 窗口？ |
 |---|---|---|---|---|
-| 1 | E0 | 1 | 0 | A2-P2-E0-pad1-r0 |
-| 2 | E1 | 16 | 1 | A2-P2-E1-pad16-r1 |
-| 3 | E2 | 100 | 2 | A2-P2-E2-pad100-r2 |
-| 4 | E0 | 1 | 1 | A2-P2-E0-pad1-r1 |
-| 5 | E1 | 16 | 2 | A2-P2-E1-pad16-r2 |
-| 6 | E2 | 100 | 0 | A2-P2-E2-pad100-r0 |
-| 7 | E0 | 1 | 2 | A2-P2-E0-pad1-r2 |
-| 8 | E1 | 16 | 0 | A2-P2-E1-pad16-r0 |
-| 9 | E2 | 100 | 1 | A2-P2-E2-pad100-r1 |
+| R | X3 正式扫频（3 条 τ 曲线 × 30 seeds） | 否 | < 1 min | 否（纯本地确定性仿真） |
+| A0 | 规则代理基线补到 n=1000（4 格） | 否 | 3–5 min | 否 |
+| B | 基础 6 格**清洁树重跑**（P1×3 + P2×3） | 是（≈1.2 元） | 12–14 min | **是** |
+| C | C/D 因子块（L0×2、L1、L2×2、N1） | 是（≈1.5 元） | 13–16 min | **是** |
 
-命令模板（逐条复制，改三处）：
+---
+
+## Step 0 — 自检（不要跳）
 
 ```bash
-.venv/bin/python scripts/run_latency_bench.py \
-  --agent cloud --path P2 --n 200 --seed <0|1|2> --bus-mode broker \
-  --max-tokens 384 --pad-k <1|16|100> --notes "A2-P2-E<0|1|2>-pad<K>-r<0|1|2>"
+git status --short        # 必须为空（干净树）；有改动先问用户，不要自己提交
+.venv/bin/python -m pytest -q --basetemp=.pytest_tmp     # 期望 36 passed
+lsof -i :1883 | head -3   # 有 LISTEN 才算 broker 活着
 ```
 
-**每条跑完必须三查**（在 `summary.json` / `manifest.json` 里核，不在命令行猜）：
+**验收**：36 passed、树干净、1883 有进程。三条都过才进块 R；不过就把原文贴回去停住。
 
-1. `manifest.agent_config.pad_k == <传入值>` 且 `agent_config.max_tokens == 384`；
-   另应出现 `agent_config_hash`（与 `config_hash` 不同——后者只覆盖 BenchSpec）。
-2. `summary.tokens.out_p50`：E0≈**16**、E1≈**61**、E2≈**313**；
-   `tokens.prompt_mean` 三臂都应 ≈**154**（若某臂明显不同 → 提示词被改动，停）。
-3. `n_ok == 200`、`n_failed == 0`、`legs_ms.infer.p50` 占比 >90%。
+---
 
-**预期量级**（探索性 25 次，不进数据）：E0 ≈ 470 ms、E1 ≈ 580 ms、E2 ≈ 890 ms；
-E2/E0 比值 ≈ 1.9（协议阈值 ≥1.5，证伪线 <1.2）。
+## 块 R — X3 正式扫频（3 条命令，< 1 分钟）
 
-**把这些贴回来**：9 行 `summarize_runs` 表（现在带 `pad` 与 `out` 两列）+ 首末 `created_utc`。
-若有 run 的 `n_failed>0` 或偏离预期，照实贴，别删。
+```bash
+.venv/bin/python scripts/run_plant_sweep.py --tau 1  --seeds 30
+.venv/bin/python scripts/run_plant_sweep.py --tau 3  --seeds 30
+.venv/bin/python scripts/run_plant_sweep.py --tau 10 --seeds 30
+```
 
-**Stop here**：9 个跑完、表贴回来即止，不再往下走。
+每条命令打印 `run_dir: results/x3_boundary/<run_id>`、`delta_crit (PM=0, analytic)`、
+`empirical 50% failure` 和一张 δ 表。
+
+**验收/回报**（每条一行）：`run_dir` 尾号、`delta_crit_pm0`、`delta_crit_empirical`、
+δ=0.5 / 1 / 2 / 4 的失稳率（`fail%` 列）。
+
+**预期量级**：τ=3 时解析 5.24、经验 4.0（与 20 种子预检一致）；τ=1 / τ=10 的解析值不同，
+经验值允许不同——**不要因为数值不一样就重跑**，那正是敏感性曲线本身的结果。
+
+---
+
+## 块 A0 — 规则代理基线补到 n=1000（4 条命令，3–5 分钟）
+
+```bash
+.venv/bin/python scripts/run_latency_bench.py --agent rule --path P0 --n 1000 --seed 0 --notes "A0-P0-L0-N0-n1000"
+.venv/bin/python scripts/run_latency_bench.py --agent rule --path P1 --n 1000 --seed 0 --notes "A0-P1-L0-N0-n1000"
+.venv/bin/python scripts/run_latency_bench.py --agent rule --path P1 --n 200  --seed 0 --load L1 --notes "A0-P1-L1-N0-n200"
+.venv/bin/python scripts/run_latency_bench.py --agent rule --path P2 --n 1000 --seed 0 --bus-mode broker --notes "A0-P2-L0-N0-n1000"
+```
+
+**验收/回报**：四条各一行 `run_id / n_ok / n_failed / p50 / p95 / σ / Tmin_ms / 六带`，
+外加第 3 条的 `summary.load.observed`（`telemetry_hz` 应 ≈100）。
+
+**预期**：P0 的 p50 仍是 0.002–0.003 ms 量级；P1 ≈0.5 ms；P2(broker) ≈1.8 ms、σ≈0.2 ms；
+六带为 `U D A A A A` 附近（P1/P2 的 T_c,min ≈ 2 ms / 5.5 ms → 只有 L1 失稳、L2 退化）。
+
+---
+
+## 块 B — 基础 6 格在清洁树重跑（6 条命令，12–14 分钟，**同一 2 h 窗口**）
+
+旧六格中 2 格是脏树（`git_dirty: true`）。整组重跑取干净证据；旧六格**不删不进表**（标 superseded）。
+
+**执行顺序（已定死，不临场挑）**——与首轮相同的交错：
+
+```bash
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P1 --n 200 --seed 0 --notes "A2-P1-L0-N0-r0-clean"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 1 --bus-mode broker --notes "A2-P2-L0-N0-r1-clean"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P1 --n 200 --seed 2 --notes "A2-P1-L0-N0-r2-clean"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 0 --bus-mode broker --notes "A2-P2-L0-N0-r0-clean"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P1 --n 200 --seed 1 --notes "A2-P1-L0-N0-r1-clean"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 2 --bus-mode broker --notes "A2-P2-L0-N0-r2-clean"
+```
+
+**每条三查**（在 `summary.json` / `manifest.json` 里核）：
+
+1. `manifest.git_dirty == false` 且 `manifest.git_sha == 当前 HEAD`（六条必须同 sha）；
+2. `n_ok == 200`、`n_failed == 0`、`legs_ms.infer.p50 / latency_ms.p50 > 0.9`；
+3. `manifest.bus_mode`：P1 应 `inproc`，P2 必须 `broker`；`manifest.load == "L0"`、`fault == "N0"`。
+
+**预期量级**：p50 400–700 ms；Tmin 1.9–2.2 s；六带 `U U U D A A`。
+**若某条 n_failed > 0**：照实记，不要删、不要重跑超过一次，整块跑完统一报。
+
+---
+
+## 块 C — C/D 因子块（6 条命令，13–16 分钟，**同一 2 h 窗口**，与 B 块**分开**窗口）
+
+预注册执行顺序（交错；`--load L2` 会自动起一个独立加载进程，`--fault N1` 会自动起用户态中继）：
+
+```bash
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 0 --bus-mode broker --notes "A2-P2-C0-L0N0-r0"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 1 --bus-mode broker --load L2 --notes "A2-P2-C2-L2N0-r1"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 2 --bus-mode broker --fault N1 --notes "A2-P2-C4-L0N1-r2"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 0 --bus-mode broker --load L1 --notes "A2-P2-C1-L1N0-r0"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 1 --bus-mode broker --notes "A2-P2-C0-L0N0-r1"
+.venv/bin/python scripts/run_latency_bench.py --agent cloud --path P2 --n 200 --seed 2 --bus-mode broker --load L2 --notes "A2-P2-C2-L2N0-r2"
+```
+
+**每条三查**：
+
+1. `manifest.load` / `manifest.fault` 与命令一致；N1 那条还要 `manifest.fault_injection == "userspace-tcp-relay"`，
+   且 `summary.impair` 里 `connections ≥ 1`、`chunks > 0`（`held` 可以是 0：1% 丢包在 200 次调用里期望只扣几次块）；
+2. L1/L2 那条 `summary.load.observed` 非空：`telemetry_hz` ≈ 80–100；L2 另有 `sub_hz`（**8 个订阅合计**，本机实测数百/s）。
+   `observed` 为空 → 加载进程没起来，**停下报告**，不得当成功；
+3. `n_ok == 200`、`n_failed == 0`。
+
+**回报**：六行 `summarize_runs` 表（带 `ld` / `flt` 两列）+ 首末 `created_utc` + 三条 `observed` / `impair` 摘要。
+
+**Stop here**：六条跑完贴表即止。判读由用户方（WorkBuddy）做，**CodeBuddy 不要下结论、不要挑格子**。
+
+---
+
+## 常驻纪律（每块都适用）
+
+- **一次只跑一条命令**，上一条结束再起下一条（OPC UA 4841 端口互斥）。
+- **不要修改任何 `.py` / `protocol.md` / `config/bench.yaml`**；发现要改的，停下来报告。
+- **不要删、不要重命名、不要改 `results/` 下的任何文件**。
+- 报错就贴 stderr 原文；同一命令最多重试一次。
+- 每块结束时说一句：这一块产出了哪几个 run_id、对应 `protocol.md` 哪一节。
