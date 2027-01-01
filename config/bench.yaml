@@ -1,0 +1,39 @@
+# EBP latency bench configuration (edit, then every run records the hash of this file)
+bench:
+  seed: 0
+  endpoint: "opc.tcp://127.0.0.1:4841/ebp/"
+  bus_mode: inproc          # inproc | broker   (broker = reportable P2 numbers)
+  tick_ms: 0.5              # detection poll granularity; enters the detect leg
+  timeout_s: 15.0
+  n:
+    rule: 1000
+    local: 200
+    cloud: 200
+  warmup:
+    local: 3
+    cloud: 3
+
+agents:
+  rule:
+    name: "A0-rule"
+    gain_per_um: 0.02
+    sleep_s: 0.0
+  local:
+    name: "A1-local-llm"
+    model: "qwen2.5:3b-instruct-q4_K_M"   # 8 GB unified memory: stay at 3B unless 7B is verified
+    base_url: "http://127.0.0.1:11434"
+    max_tokens: 16
+    temperature: 0.2
+    seed: 0
+    keep_alive: "30m"
+    timeout_s: 60.0
+  cloud:
+    name: "A2-cloud-llm"
+    model: "deepseek-chat"
+    base_url: "https://api.deepseek.com/v1"
+    api_key_env: "E2_CLOUD_KEY"
+    max_tokens: 16
+    temperature: 0.2
+    seed: 0
+    timeout_s: 30.0
+    max_retries: 2
