@@ -4,5 +4,7 @@
 __pycache__/
 *.pyc
 results/
+~$*
+paper/word/proof.html
 .DS_Store
 .env

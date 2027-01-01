@@ -1,6 +1,9 @@
 # Manuscript — *Where May an Agent Sit? Latency-Bounded Placement of Learning Agents in Real-Time IIoT Control Loops*
 
-Target: **IWACCE 2027** (double-column, 7–8 pages, full paper due 2027-04-25).
+Target: **IWACCE 2027** (full paper due 2027-04-25). Two renderings of the same
+text are kept in step by the scripts below: the **Word submission** in the SPIE
+A4 template (`word/IWACCE2027_agent_placement.docx`, single column) and the
+LaTeX source (`main.tex`, IEEEtran two-column) kept as the working control copy.
 Every number in the text, figures and tables is produced from `../results/*/summary.json`
 and `../results/*/raw.csv` by `../scripts/make_artifacts.py`; the per-point mapping to
 run identifiers is `PROVENANCE.txt`.
@@ -28,6 +31,35 @@ cd paper && pdflatex main && pdflatex main
 cd .. && PYTHONPATH=src /usr/bin/python3 scripts/make_artifacts.py
 .venv/bin/python scripts/check_tex.py
 ```
+
+## Word build (SPIE A4 template)
+
+The conference template is the SPIE A4 Word template; the submission is built
+from the same `sections/`, `tables/`, `figures/` as `main.tex`:
+
+```bash
+/usr/bin/python3 scripts/build_docx.py      # -> paper/word/IWACCE2027_agent_placement.docx
+/usr/bin/python3 scripts/proof_docx.py      # -> paper/word/proof.html (verification aid)
+node scripts/proof_render.js paper/word/proof.html /tmp/proof.pdf   # Chromium print, page count
+```
+
+- `word/spie_a4_shell.docx` is the empty SPIE A4 shell (A4, margins 2.54 /
+  1.925 / 4.94 / 1.925 cm, Normal = Times New Roman 10 pt, 16 pt bold title,
+  12 pt authors, 9 pt captions, 8 pt table text).
+- All 546 inline and display formulas are native Word equations (OMML). Every
+  one was round-tripped back to MathML with Word's own `omml2mathml.xsl` and
+  parsed without error.
+- Two display equations are rewritten for OMML: Eq. (4) carries the
+  `ω_cT_c = 0.3` condition in parentheses instead of under the arrow, and
+  Eq. (6) is not boxed. Everything else is one-to-one with the LaTeX.
+- Figures are placed at 15.2 cm (Fig. 4 at 9.6 cm) from the 300 dpi PNGs;
+  table rows carry `keepNext` so a table is never split across pages.
+- References are numbered in order of first citation; `10_references.tex` was
+  reordered accordingly (`brown2020` is now [5]).
+- The HTML proof (Chromium, same margins and fonts) paginates to **13–14 pages**,
+  last page a quarter full; Word may differ by about one page. The 7-page
+  figure of the first paper was ~2.4k words; this text is ~6.8k words, so at the
+  single-column SPIE settings it cannot fit 8 pages without cuts.
 
 ## Layout
 
@@ -67,9 +99,11 @@ PROVENANCE.txt                  every plotted point → run_id
    add the conference's required footnote/identity block if the call specifies one.
 2. **Compliance wording** (`sections/09_compliance.tex`, marked `% TODO(authors)`):
    confirm the competing-interests and funding sentences.
-3. **Template**: if IWACCE 2027 distributes its own `.sty`/Word template, keep the
-   section structure and port the text; check the page limit on the compiled PDF
-   (the static estimate is 7.9 pages; wide floats sit at the top of pages).
+3. **Template**: the Word build already uses the SPIE A4 template. Confirm the
+   call's page limit: the Word proof is 13–14 pages single-column, the IEEEtran
+   version 7.9 pages. If the limit is 8 pages, decide between trimming ~2.5k
+   words (Secs. IV–V carry most of the redundancy) or submitting the two-column
+   rendering.
 4. **Compile and eyeball**: no overfull boxes in Tables 2–4, figure text legible at
    100 %, `\ref` numbers in caption prose still match (e.g. "Fig. 2b", "Sec. V").
 5. **Artifact archive** (if the call asks for one): zip `protocol.md`, `scripts/`,

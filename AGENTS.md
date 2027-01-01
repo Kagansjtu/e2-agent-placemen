@@ -72,7 +72,13 @@ PYTHONPATH=src /usr/bin/python3 scripts/make_artifacts.py
 
 # 正文静态自检（无需 LaTeX 工具链）：\input 是否存在、环境配对、ref/label、cite/bib、图文件、页数估计
 .venv/bin/python scripts/check_tex.py
+
+# Word 版（SPIE A4 模板，会议投的稿）：从同一套 sections/tables/figures 生成 docx
+/usr/bin/python3 scripts/build_docx.py                # -> paper/word/IWACCE2027_agent_placement.docx
+/usr/bin/python3 scripts/proof_docx.py                # -> paper/word/proof.html（校样，仅用于核页数/版面）
+node scripts/proof_render.js paper/word/proof.html /tmp/proof.pdf   # 需 Chrome for Testing（见脚本内路径）
 ```
+
 
 ## 目录地图
 
@@ -85,11 +91,12 @@ src/ebp/agents.py       RuleAgent / LocalLLMAgent(Ollama) / CloudLLMAgent(DeepSe
 src/ebp/opcua_server.py OPC UA 服务端与客户端
 src/ebp/bus.py          MQTT 总线与 Spool（零丢失）
 src/ebp/impair.py       N1 的用户态 TCP 中继（延迟 + 扣留式丢包），manifest 标 userspace-tcp-relay
-scripts/                可执行入口（run_latency_bench / run_broker / run_bg_load / run_plant_sweep / summarize_runs / make_ledger / make_artifacts / sync.sh）
+scripts/                可执行入口（run_latency_bench / run_broker / run_bg_load / run_plant_sweep / summarize_runs / make_ledger / make_artifacts / build_docx / proof_docx / proof_render.js / sync.sh）
 tests/                  36 项断言
 results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
 paper/                  正文（main.tex + sections/*.tex）、图（figures/*）、表（tables/*）、
                         CAPTIONS.md、PROVENANCE.txt、README.md（构建/投稿清单）——图表全部由 make_artifacts.py 生成
+paper/word/             Word 版：IWACCE2027_agent_placement.docx（SPIE A4 单栏模板）、spie_a4_shell.docx（空白模板壳，含样式/页面几何）
 ```
 
 ## 已知坑（测试）
@@ -121,6 +128,12 @@ paper/                  正文（main.tex + sections/*.tex）、图（figures/*�
   估计 7.9 页）：I 引言、II 相关工作（14 篇文献，全部实引）、III 判据、IV 测试台与预注册、V 结果、
   VI X4 审计、VII 讨论（结论+设计规则+威胁）、VIII 结论、Compliance and Disclosure、参考文献。
   **待办：作者栏、资助/利益冲突措辞（文件内 TODO 注释）、按 IWACCE 官方模板核对格式、过一遍英文润色。**
+- **Word 版已生成**（`paper/word/IWACCE2027_agent_placement.docx`，SPIE A4 单栏模板：Times 10 pt 正文、16 pt 题名、
+  9 pt 图表注、0.5 pt 书脊线表格）：与 LaTeX 同源（同一批 sections/tables/figures），546 个行内/行间公式为
+  原生 Word 公式（OMML，经 Word 自带 omml2mathml.xsl 往返校验全部通过），5 图按 15.2/9.6 cm 嵌 300 dpi PNG，
+  4 表加 keepNext 不跨页。与 .tex 的两处排版差异：式 (4) 的箭头条件改为括注 `(ω_cT_c=0.3)`、式 (6) 去框；
+  参考文献按首引顺序重排（brown2020 提前到 [5]，与 .tex 同步修正）。
+  校样 `paper/word/proof.html`（Chromium 打印）13–14 页——单栏 A4 下正文 6.8k 词偏长，若会议有 8 页上限需压缩。
 - 图表口径注意：图 3 标的是 1800 样本 pooled OLS（a=417, b=1.49, R²=0.691），9 点 run-level 拟合为
   a=399, b=1.41（正文作稳健性检查）；U 拟合 873+2.93N_out，底噪 1.75 s（旧口述 890/1.78 为不同加权）。
 - 冒烟已验证（数据入 /tmp，不进论文）：N1 中继 1 条连接 49 块、扣留 1 块；L2 加载 100 Hz 写 + 8 订阅 ≈500–900 通知/s；
