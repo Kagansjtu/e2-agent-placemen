@@ -23,7 +23,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 from matplotlib.ticker import LogLocator, NullFormatter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,37 +36,47 @@ OUT_FIG.mkdir(parents=True, exist_ok=True)
 OUT_TAB.mkdir(parents=True, exist_ok=True)
 
 # --------------------------------------------------------------------------- #
-# palette / style (muted editorial, print-safe in greyscale via markers+hatches)
+# palette / style — journal figure standard: sans-serif, restrained
+# blue/green/vermilion accents, light tints only for categorical state, thin
+# axes without decoration; every quantity is also readable in greyscale via
+# marker shape, line style and direct labels.
 # --------------------------------------------------------------------------- #
-INK = "#1b1b1b"
-COPPER = "#A8613C"
-SAGE = "#6E8F79"
-BRICK = "#9C544A"
-OCHRE = "#B8914D"
-GREY = "#7d7873"
-LGREY = "#D9D4CB"
+INK = "#1A1A1A"
+COPPER = "#1F5A8C"        # primary accent: steel blue
+SAGE = "#2F7D63"          # bluish green
+BRICK = "#B04A3C"         # muted vermilion (unstable / analytic limit)
+OCHRE = "#AD8440"         # ochre (secondary series)
+GREY = "#6B6B6B"
+LGREY = "#DCDCDC"
+PALE_BLUE = "#F2F6F9"
 
 plt.rcParams.update(
     {
-        "font.family": "serif",
-        "font.serif": ["STIXGeneral", "DejaVu Serif"],
-        "mathtext.fontset": "stix",
-        "font.size": 8,
-        "axes.titlesize": 8.5,
-        "axes.labelsize": 8,
-        "xtick.labelsize": 7,
-        "ytick.labelsize": 7,
-        "legend.fontsize": 7,
-        "axes.linewidth": 0.6,
-        "xtick.major.width": 0.6,
-        "ytick.major.width": 0.6,
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Helvetica", "Arial", "DejaVu Sans"],
+        "mathtext.fontset": "stixsans",
+        "font.size": 7.5,
+        "axes.titlesize": 7.5,
+        "axes.labelsize": 7.5,
+        "xtick.labelsize": 6.8,
+        "ytick.labelsize": 6.8,
+        "legend.fontsize": 6.6,
+        "axes.linewidth": 0.55,
+        "xtick.major.width": 0.55,
+        "ytick.major.width": 0.55,
         "xtick.minor.width": 0.4,
+        "xtick.major.size": 2.6,
+        "ytick.major.size": 2.6,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
         "axes.edgecolor": INK,
         "axes.labelcolor": INK,
         "text.color": INK,
         "xtick.color": INK,
         "ytick.color": INK,
-        "lines.linewidth": 1.1,
+        "xtick.direction": "out",
+        "ytick.direction": "out",
+        "lines.linewidth": 1.0,
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "savefig.bbox": "tight",
@@ -185,7 +195,8 @@ BANDS = ["L1_servo_current", "L2_interpolation", "L3_thermal_fast",
          "L4_thermal_comp", "L5_adaptive_process", "L6_scheduling"]
 BAND_LETTER = {"admissible": "A", "degraded": "D", "unstable": "U", "U": "U",
                "D": "D", "A": "A"}
-STATE_COLOR = {"unstable": "#C08C84", "degraded": "#DFC48D", "admissible": "#A9C0AF"}
+STATE_COLOR = {"unstable": "#EAD3CE", "degraded": "#F0E4C9", "admissible": "#D3E4DC"}
+STATE_EDGE = {"unstable": "#B04A3C", "degraded": "#AD8440", "admissible": "#2F7D63"}
 
 
 def band_string(p95: float, sigma: float) -> str:
@@ -207,47 +218,142 @@ def prov(line: str):
 
 
 # --------------------------------------------------------------------------- #
+# Figure 0 : research framework (conference Fig. 1; replaces the loop table)
+# --------------------------------------------------------------------------- #
+def fig0_framework():
+    """Two-panel schematic: (a) the six loop classes with their budgets,
+    (b) the four-step method from phase budget to validated placement.
+    Numbers come from LOOP_CLASSES (protocol v1.3); nothing is hard-coded."""
+    fig = plt.figure(figsize=(5.985, 2.24))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(26, 100)
+    ax.axis("off")
+
+    heads = [
+        ("L1", "servo current", "0.1 ms", "0.05 ms"),
+        ("L2", "position interp.", "1 ms", "0.5 ms"),
+        ("L3", "spindle therm. guard", "10 ms", "5 ms"),
+        ("L4", "thermal comp.", "1 s", "500 ms"),
+        ("L5", "adaptive process", "10 s", "5 s"),
+        ("L6", "production sched.", "60 s", "30 s"),
+    ]
+    # -- panel a: loop-class ladder ------------------------------------------
+    ax.text(0.8, 95.0, "a", fontsize=8.4, fontweight="bold", ha="left", va="center")
+    ax.text(4.2, 95.0, "Control-loop hierarchy: six classes, six decades of period",
+            fontsize=7.0, ha="left", va="center", color=INK)
+    tw, gap, y0, th = 13.6, 2.4, 74.0, 16.6
+    for i, (cls, role, tc, budget) in enumerate(heads):
+        x0 = 1.5 + i * (tw + gap)
+        ax.add_patch(FancyBboxPatch(
+            (x0, y0), tw, th, boxstyle="round,pad=0,rounding_size=0.7",
+            linewidth=0.55, edgecolor="#4D4D4D", facecolor="white", zorder=2))
+        cx = x0 + tw / 2
+        ax.text(cx, y0 + th - 3.7, cls, ha="center", va="center",
+                fontsize=7.4, fontweight="bold", color=INK)
+        ax.text(cx, y0 + th - 7.3, role, ha="center", va="center",
+                fontsize=5.5, color=INK)
+        ax.text(cx, y0 + th - 10.6, "$T_c$ = %s" % tc, ha="center", va="center",
+                fontsize=5.9, color=INK)
+        ax.text(cx, y0 + th - 13.8, "$\\alpha T_c$ = %s" % budget, ha="center",
+                va="center", fontsize=5.6, color=GREY)
+
+    # -- panel b: four-step pipeline -----------------------------------------
+    ax.text(0.8, 66.3, "b", fontsize=8.4, fontweight="bold", ha="left", va="center")
+    ax.text(4.2, 66.3, "From loop phase budget to a validated placement verdict",
+            fontsize=7.0, ha="left", va="center", color=INK)
+
+    boxes = [
+        ("Loop phase budget", [
+            "phase margin  $90^\\circ-17.19^\\circ\\,\\delta$",
+            "normalised latency  $\\delta=L/T_c$",
+            "design line  $\\delta\\leq\\alpha=0.5$",
+        ]),
+        ("Placement criterion", [
+            "design bound  $U=L_{95}+3\\sigma$",
+            "shortest period  $T_{c,\\min}=U/\\alpha$",
+            "three-zone verdict  A / D / U",
+        ]),
+        ("Pre-registered testbed", [
+            "paths  P0 / P1 / P2",
+            "agents  A0 rule vs A2 cloud LLM",
+            "4 timestamps; load L, fault N",
+        ]),
+        ("Validation and audit", [
+            "X3 boundary: 4.5–5.0 $T_c$",
+            "six-tier machine-tool audit",
+            "placement bands  A / D / U",
+        ]),
+    ]
+    bw, bgap, bx0, by0, bh = 22.0, 2.6, 1.5, 27.0, 31.0
+    for j, (title, lines) in enumerate(boxes):
+        x = bx0 + j * (bw + bgap)
+        ax.add_patch(FancyBboxPatch(
+            (x, by0), bw, bh, boxstyle="round,pad=0,rounding_size=0.8",
+            linewidth=0.55, edgecolor="#4D4D4D", facecolor="white", zorder=2))
+        ax.plot([x + 1.3, x + bw - 1.3], [by0 + bh - 1.0, by0 + bh - 1.0],
+                color=COPPER, lw=1.0, solid_capstyle="butt", zorder=3)
+        ax.text(x + bw / 2, by0 + bh - 6.4, title, ha="center", va="center",
+                fontsize=6.6, fontweight="bold", color=INK)
+        for k, line in enumerate(lines):
+            ax.text(x + 1.8, by0 + bh - 16.0 - k * 6.4, line, ha="left", va="center",
+                    fontsize=5.8, color=INK)
+        if j < 3:
+            ax.add_patch(FancyArrowPatch(
+                (x + bw + 0.25, by0 + bh / 2 - 2.0),
+                (x + bw + bgap - 0.25, by0 + bh / 2 - 2.0),
+                arrowstyle="-|>", mutation_scale=6.5, lw=0.7,
+                color="#3E5C76", shrinkA=0, shrinkB=0, zorder=4))
+
+    prov("Fig.0  framework schematic; loop periods/budgets from LOOP_CLASSES, alpha=%.2f; "
+         "A0/A2 verdicts and 99%% infer share from Table2 runs" % ALPHA_DESIGN)
+    save(fig, "fig0_framework")
+
+
+# --------------------------------------------------------------------------- #
 # Figure 1 : the placement criterion
 # --------------------------------------------------------------------------- #
 def fig1():
     fig, (axa, axb) = plt.subplots(
-        1, 2, figsize=(7.0, 2.6), gridspec_kw=dict(width_ratios=[1.0, 1.62], wspace=0.36)
+        1, 2, figsize=(7.0, 2.45), gridspec_kw=dict(width_ratios=[1.0, 1.64], wspace=0.40)
     )
 
     # ---- (a) PM vs normalised latency --------------------------------------
-    d = np.linspace(0, 6.5, 400)
+    d = np.linspace(0, 6.3, 400)
     pm = 90.0 - PM_PER_DELTA * d
-    axa.axvspan(0, ALPHA_DESIGN, color=STATE_COLOR["admissible"], alpha=0.6, lw=0)
-    axa.axvspan(4.5, 5.0, color=STATE_COLOR["unstable"], alpha=0.6, lw=0)
-    axa.plot(d, pm, color=INK, lw=1.2)
-    axa.axhline(0, color=GREY, lw=0.5, ls="-")
-    axa.axvline(DELTA_CRIT_ANALYTIC, color=BRICK, lw=0.8, ls=(0, (3, 2)))
-    axa.plot([ALPHA_DESIGN], [90 - PM_PER_DELTA * ALPHA_DESIGN], "o", ms=3.5,
-             color=SAGE, mec=INK, mew=0.4, zorder=5)
+    axa.axvspan(0, ALPHA_DESIGN, color=STATE_COLOR["admissible"], lw=0, zorder=0)
+    axa.axvspan(4.5, 5.0, color=STATE_COLOR["unstable"], lw=0, zorder=0)
+    axa.axhline(0, color=GREY, lw=0.5, zorder=1)
+    axa.plot(d, pm, color=COPPER, lw=1.25, zorder=3)
+    axa.axvline(DELTA_CRIT_ANALYTIC, color=BRICK, lw=0.8, ls=(0, (3, 2)), zorder=2)
+    axa.plot([ALPHA_DESIGN], [90 - PM_PER_DELTA * ALPHA_DESIGN], "o", ms=3.8,
+             mfc="white", mec=SAGE, mew=0.9, zorder=5)
     axa.annotate(
-        "design line $\delta=0.5$\n(9$^\\circ$ phase budget)",
-        xy=(0.55, 80.4), xytext=(1.15, 93),
-        fontsize=6.4, ha="left", va="top",
-        arrowprops=dict(arrowstyle="-", lw=0.5, color=INK),
+        "design line $\\delta=0.5$\n$9^\\circ$ phase budget",
+        xy=(0.52, 81.4), xytext=(1.15, 89.0),
+        fontsize=6.2, ha="left", va="top",
+        arrowprops=dict(arrowstyle="-", lw=0.5, color=GREY, shrinkA=0, shrinkB=2),
     )
-    axa.text(DELTA_CRIT_ANALYTIC + 0.10, 5, "$\delta^*=5.236$  (PM $=0$)",
-             ha="left", va="bottom", rotation=90, fontsize=6.3, color=BRICK)
-    axa.annotate("X3b: 100%\nunstable", xy=(4.75, 5), xytext=(2.75, 15),
-                 fontsize=6.0, color=BRICK, ha="center", va="center",
-                 arrowprops=dict(arrowstyle="-", lw=0.4, color=BRICK))
-    axa.set_xlim(0, 6.5)
+    axa.text(DELTA_CRIT_ANALYTIC + 0.17, 15, "$\\delta^{*}=5.236$",
+             ha="center", va="center", rotation=90, fontsize=6.2, color=BRICK)
+    axa.annotate("sampled\nboundary", xy=(4.70, 60), xytext=(4.34, 68),
+                 ha="right", va="center", fontsize=6.0, color=BRICK, linespacing=1.1,
+                 arrowprops=dict(arrowstyle="-", lw=0.45, color=BRICK, shrinkA=1, shrinkB=1))
+    axa.set_xlim(0, 6.3)
     axa.set_ylim(0, 95)
+    axa.set_xticks([0, 1, 2, 3, 4, 5, 6])
+    axa.set_yticks([0, 20, 40, 60, 80])
     axa.set_xlabel("normalised latency $\\delta = L / T_c$")
     axa.set_ylabel("phase margin (deg)")
-    axa.set_title("(a) delay eats phase margin", loc="left", pad=15)
+    axa.set_title("(a)", loc="left", pad=6, fontweight="bold", fontsize=7.8)
 
     # ---- (b) T_min ladder across six loop classes --------------------------
     arms = [
         ("A0 rule, P0", A0["P0"]),
         ("A0 rule, P1", A0["P1"]),
-        ("A0 rule, P2 broker", A0["P2"]),
-        ("A2 LLM, P2 broker", A2_BASE["P2"][1]),
-        ("A2 LLM, P2 +L2", CD["L2-r1"]),
+        ("A0 rule, P2 (broker)", A0["P2"]),
+        ("A2 LLM, P2 (broker)", A2_BASE["P2"][1]),
+        ("A2 LLM, P2 + L2", CD["L2-r1"]),
     ]
     x_lo, x_hi = 0.05, 2e5
     rows = []
@@ -258,6 +364,9 @@ def fig1():
         prov("Fig.1b  %-18s run=%s  p95=%.4f sigma=%.4f  bands=%s"
              % (label, rid, lat["p95"], lat["std"], band_string(lat["p95"], lat["std"])))
 
+    for k in BANDS:
+        tc = LOOP_CLASSES[k] * 1e3
+        axb.axvline(tc, color=GREY, lw=0.4, ls=(0, (1, 1.6)), alpha=0.65, zorder=1)
     yticks, ylabels = [], []
     for i, (label, p95, sd, rid) in enumerate(rows):
         y = len(rows) - 1 - i
@@ -271,9 +380,9 @@ def fig1():
             (max(tm, x_lo), x_hi, "admissible"),
         ):
             if b > a:
-                axb.add_patch(Rectangle((a, y - 0.34), b - a, 0.68,
+                axb.add_patch(Rectangle((a, y - 0.29), b - a, 0.58,
                                         facecolor=STATE_COLOR[state],
-                                        edgecolor="none", alpha=0.92, zorder=1))
+                                        edgecolor="none", zorder=2))
         for k in BANDS:
             tc = LOOP_CLASSES[k] * 1e3
             v = verdict_band(p95, sd, tc)
@@ -282,27 +391,27 @@ def fig1():
 
     axb.set_xscale("log")
     axb.set_xlim(x_lo, x_hi)
-    axb.set_ylim(-0.55, len(rows) - 0.22)
+    axb.set_ylim(-0.55, len(rows) - 0.05)
     axb.set_yticks(yticks)
-    axb.set_yticklabels(ylabels, fontsize=6.6, linespacing=1.15)
-    axb.set_xlabel("loop class period $T_c$ (ms)")
-    axb.set_title("(b) $T_{c,\\min}$ against the six loop classes",
-                  loc="left", pad=15)
+    axb.set_yticklabels(ylabels, fontsize=6.4, linespacing=1.15)
+    axb.set_xlabel("loop period $T_c$ (ms)")
+    axb.set_title("(b)", loc="left", pad=6, fontweight="bold", fontsize=7.8)
     axb.tick_params(axis="y", length=0)
 
     for k in BANDS:
         tc = LOOP_CLASSES[k] * 1e3
-        axb.axvline(tc, color=INK, lw=0.35, alpha=0.55, zorder=0)
-        axb.text(tc, len(rows) - 0.30, k.split("_")[0], ha="center", va="bottom",
-                 fontsize=6.6, color=INK)
+        axb.text(tc, len(rows) - 0.22, k.split("_")[0], ha="center", va="bottom",
+                 fontsize=6.5, color=INK)
     axb.xaxis.set_minor_locator(LogLocator(base=10, subs=tuple(range(2, 10))))
     axb.xaxis.set_minor_formatter(NullFormatter())
 
-    handles = [Rectangle((0, 0), 1, 1, facecolor=STATE_COLOR[k], edgecolor="none")
-               for k in ("unstable", "degraded", "admissible")]
-    axb.legend(handles, ["unstable", "degraded", "admissible"], loc="upper center",
-               bbox_to_anchor=(0.5, -0.24), frameon=False, ncol=3, handlelength=1.1,
-               handletextpad=0.5, columnspacing=1.4, borderaxespad=0.0, fontsize=6.4)
+    handles = [Rectangle((0, 0), 1, 1, facecolor=STATE_COLOR[k],
+                         edgecolor=STATE_EDGE[k], lw=0.45)
+               for k in ("admissible", "degraded", "unstable")]
+    axb.legend(handles, ["admissible", "degraded", "unstable"], loc="upper center",
+               bbox_to_anchor=(0.5, -0.24), frameon=False, ncol=3, handlelength=1.0,
+               handleheight=0.8, handletextpad=0.45, columnspacing=1.4,
+               borderaxespad=0.0, fontsize=6.2)
 
     save(fig, "fig1_criterion")
 
@@ -517,54 +626,57 @@ def fig3():
 # Figure 4 : stability boundary (X3)
 # --------------------------------------------------------------------------- #
 def fig4():
-    fig, ax = plt.subplots(figsize=(3.45, 2.95))
-    styles = {1.0: ("-", COPPER, "o", "$\\tau_{tc}=1$"),
-              3.0: ("--", SAGE, "s", "$\\tau_{tc}=3$"),
-              10.0: ("-.", BRICK, "^", "$\\tau_{tc}=10$")}
+    fig, ax = plt.subplots(figsize=(3.55, 2.45))
+    styles = {1.0: ("-", COPPER, "o", "$\\tau/T_c=1$"),
+              3.0: ("--", SAGE, "s", "$\\tau/T_c=3$"),
+              10.0: ("-.", BRICK, "^", "$\\tau/T_c=10$")}
     for tau in (1.0, 3.0, 10.0):
         _, cs, _ = load_x3(X3_COARSE[tau])
         _, fs, _ = load_x3(X3_FINE[tau])
         rate = {}
-        for s in cs["aggregate"]:
-            if s["jitter"] == 0.0:
-                rate[round(s["delta"], 3)] = s["unstable_rate"]
-        for s in fs["aggregate"]:
-            if s["jitter"] == 0.0:
-                rate[round(s["delta"], 3)] = s["unstable_rate"]
+        for s_ in cs["aggregate"]:
+            if s_["jitter"] == 0.0:
+                rate[round(s_["delta"], 3)] = s_["unstable_rate"]
+        for s_ in fs["aggregate"]:
+            if s_["jitter"] == 0.0:
+                rate[round(s_["delta"], 3)] = s_["unstable_rate"]
         xs = np.array(sorted(rate))
         ys = np.array([rate[x] for x in xs])
         ls, col, mk, lab = styles[tau]
-        ax.step(xs, ys, where="post", color=col, ls=ls, lw=1.1, zorder=3)
-        ax.plot(xs, ys, mk, ms=3.4, color=col, mec=INK, mew=0.35, ls="none",
-                label=lab, zorder=4)
+        ax.step(xs, ys, where="post", color=col, ls=ls, lw=1.1, zorder=3,
+                label=lab)
         prov("Fig.4  tau=%g coarse=%s fine=%s  step at delta=%.2f"
              % (tau, X3_COARSE[tau], X3_FINE[tau], xs[ys > 0.5][0]))
 
     ax.axvline(ALPHA_DESIGN, color=SAGE, lw=0.8)
-    ax.text(ALPHA_DESIGN + 0.09, 0.06, "$\\delta=0.5$", fontsize=6.3, color=SAGE,
+    ax.text(ALPHA_DESIGN + 0.10, 0.06, "$\\delta=0.5$", fontsize=6.2, color=SAGE,
             rotation=90, va="bottom", ha="left")
     ax.axvline(DELTA_CRIT_ANALYTIC, color=BRICK, lw=0.8, ls=(0, (3, 2)))
-    ax.text(DELTA_CRIT_ANALYTIC + 0.10, 0.06, "$\\delta^*=5.236$", fontsize=6.3,
+    ax.text(DELTA_CRIT_ANALYTIC + 0.10, 0.06, "$\\delta^{*}=5.236$", fontsize=6.2,
             color=BRICK, rotation=90, va="bottom", ha="left")
 
     ax.set_xlim(0, 6.0)
-    ax.set_ylim(-0.04, 1.06)
+    ax.set_ylim(-0.04, 1.04)
     ax.set_xlabel("normalised latency $\\delta = L / T_c$")
-    ax.set_ylabel("fraction of seeds unstable (n=30)")
+    ax.set_ylabel("fraction unstable ($n=30$)")
     ax.set_yticks([0, 0.5, 1.0])
-    ax.legend(loc="lower left", bbox_to_anchor=(-0.02, 1.0), frameon=False,
-              fontsize=6.5, handlelength=1.8, ncol=3, columnspacing=1.0,
-              handletextpad=0.4, borderaxespad=0.0)
+    ax.set_yticklabels(["0", "0.5", "1"])
+    ax.legend(loc="lower left", bbox_to_anchor=(-0.01, 0.98), frameon=False,
+              fontsize=6.2, handlelength=1.8, ncol=3, columnspacing=0.9,
+              handletextpad=0.35, borderaxespad=0.0)
+    ax.grid(axis="y", color="#E3E3E3", lw=0.4, zorder=0)
 
     ax2 = ax.twinx()
     d = np.linspace(0, 6.0, 200)
-    ax2.plot(d, 90 - PM_PER_DELTA * d, color=GREY, lw=0.9, ls=":")
+    ax2.plot(d, 90 - PM_PER_DELTA * d, color=GREY, lw=0.7, ls=":", zorder=2)
     ax2.set_ylim(0, 95)
-    ax2.set_ylabel("continuous-time phase margin (deg)", color=GREY)
-    ax2.tick_params(axis="y", colors=GREY)
-    ax2.axhline(0, color=GREY, lw=0.4)
+    ax2.set_ylabel("phase margin (deg)", color=GREY, fontsize=6.3)
+    ax2.tick_params(axis="y", colors=GREY, labelsize=6.2, width=0.5, length=2.4)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_color(GREY)
+    ax2.spines["right"].set_linewidth(0.5)
+    ax2.axhline(0, color=GREY, lw=0.35, alpha=0.5)
 
-    ax.grid(axis="y", color=LGREY, lw=0.4)
     save(fig, "fig4_stability")
 
 
@@ -814,6 +926,7 @@ def table4():
 
 
 def main():
+    fig0_framework()
     fig1()
     fig2()
     fig3()

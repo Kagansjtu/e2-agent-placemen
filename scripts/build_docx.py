@@ -54,7 +54,7 @@ EMU_CM = 360000
 FIG_WIDTH_CM = {"fig1": 15.2, "fig2": 15.2, "fig3": 15.2, "fig4": 9.6, "fig5": 15.2}
 # The conference cut is width-limited: two floats are set slightly narrower.
 if SRC != PAPER:
-    FIG_WIDTH_CM = {**FIG_WIDTH_CM, "fig1": 13.6, "fig4": 7.9}
+    FIG_WIDTH_CM = {**FIG_WIDTH_CM, "fig0": 15.2, "fig1": 13.6, "fig4": 7.0}
 
 
 # --------------------------------------------------------------------------
@@ -142,7 +142,8 @@ def wrun(text, bold=False, italic=False, sz=None, mono=False, sup=False, sub=Fal
     )
 
 
-BODY_PPR = '<w:spacing w:after="64"/><w:jc w:val="both"/>'
+BODY_PPR = ('<w:spacing w:after="%d"/><w:jc w:val="both"/>'
+             % (48 if SRC != PAPER else 64))   # conference cut: tighter paragraph gap
 
 
 def wp(runs_xml: str, ppr: str) -> str:
@@ -1117,12 +1118,13 @@ def build():
                     '<w:keepNext/><w:spacing w:before="240" w:after="80"/><w:jc w:val="center"/>',
                 )
             )
+            bib_after = 0 if SRC != PAPER else 20   # conference cut: single-spaced list
             for p in bib_paras:
                 parts.append(
                     wp(
                         inline(p, ctx),
-                        '<w:spacing w:after="20"/><w:ind w:left="351" w:hanging="351"/>'
-                        '<w:jc w:val="both"/>',
+                        '<w:spacing w:after="%d"/><w:ind w:left="351" w:hanging="351"/>'
+                        '<w:jc w:val="both"/>' % bib_after,
                     )
                 )
         else:

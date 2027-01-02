@@ -5,25 +5,34 @@ axis, spindle and work cell, and it has become routine to propose that
 learning-based agents---increasingly large language model (LLM) agents---should
 not only analyse these data but act on them and, in the more ambitious
 formulations, control manufacturing processes in real time
-\cite{petchiappan2026}. The proposal is attractive because the vocabulary of the
-factory is rich. It is also, as stated, untestable: an architecture that says an
-agent controls a process in real time makes no claim about the time by which the
-agent must answer, and therefore no claim that can fail.
+\cite{petchiappan2026}. Recent reviews map LLM-assisted planning, scheduling and
+robot programming across manufacturing \cite{ma2025llm,zhang2025survey}, and
+prototypes explore resource allocation \cite{lim2025case}, multi-agent
+scheduling \cite{wuu2025cie} and robot task planning \cite{fan2025embodied}. The
+proposal is attractive because the vocabulary of the factory is rich. It is also,
+as stated, untestable: an architecture that says an agent controls a process in
+real time makes no claim about the time by which the agent must answer, and
+therefore no claim that can fail.
 
 The omission matters because a machine tool is not a queue. One machine hosts
-loops whose periods span six decades, from the $10$~kHz current loop of a drive
-to the once-per-minute rescheduling of a cell (Table~\ref{tab:loops}). Each loop
-closes every $\Tc$ and is designed with a phase margin. A decision that arrives
-after $\Tc$ is not a slow decision; it is an old one, and if it is late often
-enough the loop loses damping and, beyond a boundary, oscillates or trips. Yet
-work on agents in IIoT reports accuracy, throughput or architecture diagrams;
-where latency appears it is a mean or median for one software stack, with no
-reference to the loop that would have to live with it.
+loops whose periods span six decades, from the servo current loop at $0.1$~ms to
+production scheduling at $60$~s, with interpolation, thermal guard, thermal
+compensation and adaptive process between (Fig.~\ref{fig:framework}a). Each loop closes every
+$\Tc$ and is designed with a phase margin. A decision that arrives after $\Tc$
+is not a slow decision; it is an old one, and if it is late often enough the loop
+loses damping and, beyond a boundary, oscillates or trips. Yet work on agents in
+IIoT reports accuracy, throughput or architecture diagrams; where latency appears
+it is a mean or median for one software stack, with no reference to the loop that
+would have to live with it.
 
 We therefore fix the loop first, derive the deadline it imposes on any agent
-inside it, and measure whether real agent classes meet it. A pure delay $L$ at
-the crossover frequency $\omega_c$ removes $\omega_cL$ radians of phase, so a
-loop designed at $\omega_c\Tc=0.3$ that can afford $9^\circ$ of phase gives
+inside it, and measure whether real agent classes meet it.
+Fig.~\ref{fig:framework}b shows the steps: a phase budget fixes a design line on
+normalised latency; the line becomes a placement criterion; a pre-registered
+testbed measures each agent class; and a closed-loop sweep and an industrial
+audit test the criterion. A pure delay $L$ at the
+crossover frequency $\omega_c$ removes $\omega_cL$ radians of phase, so a loop
+designed at $\omega_c\Tc=0.3$ that can afford $9^\circ$ of phase gives
 $L\le0.5\,\Tc$. The criterion therefore constrains the upper tail of a latency
 distribution, not its mean, and it is agent-agnostic: a hand-written rule and a
 cloud LLM differ only through measured latency.
@@ -50,4 +59,9 @@ builder's ``brain--cerebellum--execution'' hierarchy reproduces the
 architectural split (Sec.~\ref{sec:audit}).
 \end{itemize}
 
-\input{tables/table1_loop_classes}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig0_framework.pdf}
+\caption{Research framework and loop-class hierarchy.}
+\label{fig:framework}
+\end{figure}

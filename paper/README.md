@@ -5,7 +5,7 @@ side and are built from the same `figures/` and the same numbers:
 
 | | source | rendering | size |
 |---|---|---|---|
-| **Conference cut** (submission) | `conf/` (`main.tex` + `conf/sections/`) | `word/IWACCE2027_agent_placement.docx` (SPIE A4, single column) | **7 pages**, 3.5k words, 2 figs, 2 tables |
+| **Conference cut** (submission) | `conf/` (`main.tex` + `conf/sections/`) | `word/IWACCE2027_agent_placement.docx` (SPIE A4, single column) | **7 pages**, 3.7k words, 3 figs, 1 table, 15 refs |
 | **SCI full text** (kept for a journal) | `main.tex` + `sections/` | `word/IWACCE2027_agent_placement_full.docx` | 13–14 pages, 6.1k words, 5 figs, 4 tables |
 
 The full text is also frozen at git tag **`sci-full-v1`**. Nothing in `sections/`,
@@ -48,16 +48,30 @@ No TeX toolchain is installed on the measurement host.
 - **Dropped exhibits**: Fig. 2 (latency CDF + leg decomposition), Fig. 3 (output-length
   ramp), Fig. 5 (factor contrast), Table 3 (factor block), Table 4 (X4 tier audit).
   All values survive in the prose (`5.1`–`5.5`, `6`).
-- **Table 1** is set as two three-row panels (L1–L3 | L4–L6) with the loop roles in
-  the caption; the caption carries the role labels now.
-- **Fig. 4 → Fig. 2** (stability sweep); it is placed at the end of Sec. 5 so the
-  page breaks stay clean, and is referred to as `Fig. 2` in Sec. 5.4.
+- **Intro figure**: the loop-class table of the full text is replaced by a
+  hand-drawn two-panel framework figure (`fig0_framework`, new Fig. 1): (a) the six
+  loop classes with $T_c$ and $\alpha T_c$, (b) the four-step pipeline from phase
+  budget to validated verdict. The six loop roles and periods are also written out
+  in the prose, so no information is lost.
+- **Numbering**: old Fig. 1 → Fig. 2 (criterion + bands, placed after Eq. (6)),
+  old Fig. 4 → Fig. 3 (X3 stability sweep, placed after Sec. 5.5); Table 2 →
+  Table 1 (the placement matrix).
+- **Captions** are title-only; the panel descriptions that were in the two long
+  captions now sit in the body (Sec. 3 after Eq. (6), Sec. 5.4).
 - **Compliance** is one paragraph (ethics, anonymisation, COI, AI use).
 - **Propositions P1–P4** are one compact paragraph at the end of Sec. 3.
-- The abstract is 209 words; the full text keeps the longer version.
-- Float widths in the Word build for the cut: Fig. 1 at 13.6 cm, Fig. 2 at 7.9 cm
-  (`FIG_WIDTH_CM` override in `build_docx.py` applies only when `SRC != paper/`).
-- References are byte-identical to the full text (14 entries, first-citation order).
+- The abstract is 200 words and contains no formulas or inline math; the full text keeps the longer version.
+- Float widths in the Word build for the cut: Fig. 1 (framework) at 15.2 cm, Fig. 2
+  at 13.6 cm, Fig. 3 at 7.0 cm (`FIG_WIDTH_CM` override in `build_docx.py` applies
+  only when `SRC != paper/`).
+- References were refreshed for the cut (15 entries, first-citation order): 8 of
+  2025–2026 (Ma 2025; Zhang 2025; Lim 2025; Wu 2025; Fan 2025; Li 2026; Wang 2025;
+  Tian 2025) plus the methods/standards classics. Four older generic entries of
+  the full text (2013–2022 standards/reviews and two LLM-prompting papers) were
+  dropped. Venue names use IEEE abbreviations.
+- Conference cut formatting tweaks (only when `SRC != paper/`): body paragraphs
+  2.4 pt after, reference list single-spaced (0 pt after), so Page 7 keeps
+  ~40 pt (~3 lines) slack in the Chromium proof.
 
 ## Word (SPIE A4) layout facts — valid for both builds
 
@@ -79,20 +93,20 @@ No TeX toolchain is installed on the measurement host.
 ```
 conf/                        CONFERENCE CUT (this is what gets submitted)
   main.tex                   title/abstract/keywords + \input of conf/sections
-  sections/01_introduction.tex   1 Introduction (C1–C5), Table 1
-  sections/02_related.tex        2 Related work (2 paragraphs)
-  sections/03_criterion.tex      3 Criterion, Eqs (1)–(6), Fig. 1, P1–P4 in one paragraph
+  sections/01_introduction.tex   1 Introduction (C1–C5), Fig. 1 framework + loop ladder
+  sections/02_related.tex        2 Related work (2 paragraphs, refreshed refs)
+  sections/03_criterion.tex      3 Criterion, Eqs (1)–(6), Fig. 2, P1–P4 in one paragraph
   sections/04_method.tex         4 Testbed, agents, blocks, factors, X3, provenance
-  sections/05_results.tex        5 Results, Table 2, Fig. 2 (placed after 5.5)
+  sections/05_results.tex        5 Results, Table 1, Fig. 3 (placed after 5.5)
   sections/06_audit.tex          6 Anonymised X4 audit (prose only)
   sections/07_discussion.tex     7 Findings, three rules, threats
   sections/08_conclusion.tex     8 Conclusion
   sections/09_compliance.tex     Compliance and Disclosure (one paragraph)
-  sections/10_references.tex     thebibliography (14 entries, identical to full)
-  tables/table1_loop_classes.tex  six-row → 3×2 panel table
-  tables/table2_placement.tex     placement matrix (10 rows)
+  sections/10_references.tex     thebibliography (15 entries, first-citation order)
+  tables/table2_placement.tex     placement matrix (10 rows) = Table 1
 main.tex + sections/ + tables/  SCI FULL TEXT (frozen; tag sci-full-v1)
-figures/fig1..fig5.(pdf|png)     generated; shared by both manuscripts
+figures/fig0_framework          new Fig. 1 of the cut (framework + loop classes)
+figures/fig1..fig5.(pdf|png)    generated; restyled to journal style, shared by both
 CAPTIONS.md, PROVENANCE.txt      caption drafts; every plotted point → run_id
 word/                            docx outputs, template shell, local proofs (git-ignored)
 ```
@@ -115,12 +129,13 @@ word/                            docx outputs, template shell, local proofs (git
    footnote/corresponding-author line if the call specifies one.
 2. **Compliance wording**: `conf/sections/09_compliance.tex` still has a
    `% TODO(authors)` on the competing-interests sentence.
-3. **Page limit**: the cut is exactly 7 pages in the HTML proof with ~5 lines of
-   slack on page 7; confirm the call's limit (the first paper was 7 pages) and that
-   Word paginates the same. If Word overflows, trim in Secs. 6–7 or narrow Fig. 1.
-4. **Order of floats in the docx is fixed by the HTML flow**: Fig. 1 after Eq. (2),
-   Table 2 after Sec. 5.1, Fig. 2 after Sec. 5.5. Re-check these three breaks if any
-   text is edited later.
+3. **Page limit**: the cut is exactly 7 pages in the HTML proof with ~40 pt (~3
+   lines) slack on page 7; confirm the call's limit (the first paper was 7 pages) and
+   that Word paginates the same. If Word overflows, trim in Secs. 6–7 or narrow
+   Fig. 2/Fig. 3 slightly.
+4. **Order of floats in the docx is fixed by the HTML flow**: Fig. 1 after the
+   contributions in Sec. 1, Fig. 2 after Eq. (6) in Sec. 3, Table 1 after Sec. 5.1,
+   Fig. 3 after Sec. 5.5. Re-check these breaks if any text is edited later.
 5. **Artifact archive** (if the call asks for one): zip `protocol.md`, `scripts/`,
    `results/*/manifest.json`, `results/*/summary.json`, `PROVENANCE.txt`.
    `results/` is git-ignored on purpose (tracking it would dirty the tree and break

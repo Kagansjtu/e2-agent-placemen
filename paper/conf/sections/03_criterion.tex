@@ -70,19 +70,17 @@ not a faster network. The shortest admissible period is
 \label{eq:tmin}
 \end{equation}
 and an agent is admissible in class $k$ if and only if $\Tc^{(k)}\ge\Tmin$; the
-class budgets are the last column of Table~\ref{tab:loops}. It is a \emph{timing gate} and
-nothing more: failing \eqref{eq:criterion} cannot be rescued by a better prompt,
-model or broker.
+class budgets are the upper row of Fig.~\ref{fig:framework}a. Fig.~\ref{fig:criterion}b
+applies \eqref{eq:tmin} to five measured arms: each band is the range of loop
+periods over which the arm is unstable, degraded or admissible, the dotted
+verticals are the six class periods, and the letters are the resulting verdicts.
+It is a \emph{timing gate} and nothing more: failing \eqref{eq:criterion} cannot
+be rescued by a better prompt, model or broker.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.92\textwidth]{fig1_criterion.pdf}
-\caption{The placement criterion. (a)~Continuous-time phase margin of a loop
-whose PI zero cancels the plant pole ($T_i=\tau$) against normalised latency
-$\dlt=L/\Tc$: $\mathrm{PM}=90^\circ-17.19^\circ\dlt$, analytic instability at
-$\dlt^*=5.236$; shaded: the design region $\dlt\le\alpha=0.5$ and the band
-unstable for every seed (X3b). (b)~Measured $\Tmin$ for five arms against the six
-loop classes; shading: three-zone verdict, letters: verdicts (A, D, U).}
+\caption{The placement criterion and measured verdicts.}
 \label{fig:criterion}
 \end{figure*}
 

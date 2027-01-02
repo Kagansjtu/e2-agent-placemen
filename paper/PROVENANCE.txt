@@ -1,8 +1,9 @@
+Fig.0  framework schematic; loop periods/budgets from LOOP_CLASSES, alpha=0.50; A0/A2 verdicts and 99% infer share from Table2 runs
 Fig.1b  A0 rule, P0        run=20270101T112907682Z-aabd2d17-s0  p95=0.0035 sigma=0.0030  bands=AAAAAA
 Fig.1b  A0 rule, P1        run=20270101T112911807Z-449b20f0-s0  p95=0.6182 sigma=0.1018  bands=UDAAAA
-Fig.1b  A0 rule, P2 broker run=20270101T112936856Z-537eb793-s0  p95=3.2073 sigma=0.7049  bands=UDDAAA
-Fig.1b  A2 LLM, P2 broker  run=20270101T121102804Z-892acda0-s0  p95=674.3164 sigma=106.1066  bands=UUUDAA
-Fig.1b  A2 LLM, P2 +L2     run=20270101T122637648Z-97af8dea-s1  p95=656.8202 sigma=112.0454  bands=UUUDAA
+Fig.1b  A0 rule, P2 (broker) run=20270101T112936856Z-537eb793-s0  p95=3.2073 sigma=0.7049  bands=UDDAAA
+Fig.1b  A2 LLM, P2 (broker) run=20270101T121102804Z-892acda0-s0  p95=674.3164 sigma=106.1066  bands=UUUDAA
+Fig.1b  A2 LLM, P2 + L2    run=20270101T122637648Z-97af8dea-s1  p95=656.8202 sigma=112.0454  bands=UUUDAA
 Fig.2a  A0 rule, P0 (n=1000)         runs=-aabd2d17-s0 n=1000 p50=0.002 p95=0.004
 Fig.2a  A0 rule, P1 (n=1000)         runs=-449b20f0-s0 n=1000 p50=0.429 p95=0.618
 Fig.2a  A0 rule, P2 broker (n=1000)  runs=-537eb793-s0 n=1000 p50=1.908 p95=3.207

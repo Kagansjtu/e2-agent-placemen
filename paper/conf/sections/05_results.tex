@@ -62,8 +62,10 @@ The continuous-time margin \eqref{eq:pm} vanishes at $\dlt^*=5.236$,
 independently of the plant lag. On the coarse grid none is unstable at
 $\dlt\le3$ and all are at $\dlt=5$ and $6$, while at $\dlt=4$ the lags split
 (tail RMS $0.093$, $0.115$, $0.031$ against $0.10$); that artefact is not
-quoted as a boundary. Refining to steps of $0.25$ with a $400\,\Tc$ horizon
-(Fig.~\ref{fig:stability}) makes the unstable fraction jump from $0$ to $1$ at
+quoted as a boundary. Refining to steps of $0.25$ over a $400\,\Tc$ horizon gives
+Fig.~\ref{fig:stability}, in which each point is the fraction of $30$ seeds
+unstable at zero jitter and the right axis repeats \eqref{eq:pm} for reference.
+The unstable fraction jumps from $0$ to $1$ at
 $\dlt=5.0$ for $\tau/\Tc=1$, $4.75$ for $3$ and $4.5$ for $10$, the ordering the
 sampled loop predicts: the discrete phase margin at $\dlt=4$ is $15.1^\circ$,
 $10.2^\circ$ and $9.6^\circ$ (at $\dlt=5$: $-2.9^\circ$, $-8.4^\circ$,
@@ -90,10 +92,6 @@ $p_{99}$. The six letters do not move.
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.92\columnwidth]{fig4_stability.pdf}
-\caption{Simulated instability against $\dlt=L/\Tc$ (30 seeds per point;
-first-order plant, $\tau/\Tc=1,3,10$; PI with $T_i=\tau$; no jitter). The
-transition is sharp at $\dlt=4.5/4.75/5.0$ for $\tau/\Tc=10/3/1$, below the
-analytic $5.236$ because sampling and the zero-order hold add lag; dotted,
-continuous-time margin; design line $\dlt=0.5$.}
+\caption{Instability boundary of the closed-loop sweep (X3).}
 \label{fig:stability}
 \end{figure}

@@ -26,7 +26,7 @@
 \newcommand{\dlt}{\delta}
 \newcommand{\Ucrit}{U}
 
-\title{Where May an Agent Sit? A Latency-Bounded Placement Criterion for
+\title{Where May an Agent Sit? A Latency-Bounded Placement Strategy for
 Learning Agents in Real-Time IIoT Control Loops}
 
 % TODO(authors): names, affiliations, e-mail.
@@ -37,24 +37,23 @@ Learning Agents in Real-Time IIoT Control Loops}
 \maketitle
 
 \begin{abstract}
-Industrial Internet of Things (IIoT) architectures increasingly place
-learning-based agents, including large language model (LLM) agents, in the
-control path, and recent conceptual work argues that such agents can control
-manufacturing processes in real time. We ask a narrower, measurable question:
-given a loop of period $\Tc$, where may an agent sit? From the loop's phase
-budget we derive the placement criterion $\Ucrit = L_{95}+3\sigma \le \alpha
-\Tc$ with $\alpha=0.5$ ($9^\circ$ at $\omega_c\Tc=0.3$), turn it into a
-three-zone verdict (admissible, degraded, unstable), and validate it with a
-closed-loop simulation, which puts the instability boundary at $4.5$--$5.0\,\Tc$,
-and with a pre-registered latency testbed in which every decision carries four
-timestamps on one monotonic clock. A deterministic rule agent needs
-$\Tmin=0.025$ ms inside the controller (admissible in all six loop classes),
-$1.85$ ms over one OPC UA hop and $10.6$ ms through an MQTT broker. A cloud LLM
-agent needs $1.99$--$2.42$ s, $99\%$ of it inference, and its latency grows
-linearly with the \emph{measured} output length at $1.41$--$1.50$ ms/token above
-a $0.4$ s floor, so it is admissible only at $\Tc\ge 10$ s. Background load up
-to $\approx 495$ notifications/s leaves the verdict unchanged; a $50$ ms RTT with
-$1\%$ held blocks raises $\Tmin$ by $14$--$18\%$ without changing the bands.
+Industrial Internet of Things (IIoT) systems increasingly place learning agents,
+including large language models (LLMs), in the control path, with claims of
+real-time control. We ask where an agent may sit in a control loop. From the
+loop's phase budget we derive a placement rule: the 95th percentile of latency
+plus three standard deviations must not exceed half the loop period, a
+nine-degree margin at a 0.3-radian crossover. We turn the rule into a
+three-zone verdict and validate it in closed-loop simulation, which places
+instability at 4.5 to 5.0 loop periods, and on a pre-registered testbed that
+timestamps every decision on one clock. A deterministic rule agent needs
+0.025~ms inside the controller (admissible in all six loop classes), 1.85~ms
+over one OPC UA hop and 10.6~ms through an MQTT broker. A cloud LLM agent needs
+about 2~s, 99\% of it inference, and its latency grows with measured output
+length at 1.4 to 1.5~ms per token above a 0.4~s floor; it is admissible
+only at loop periods of 10~s and above. Load up to 495 notifications/s
+leaves the verdict unchanged; a 50~ms round-trip time with 1\% held blocks
+raises the minimum admissible period by 14 to 18\% without changing the
+bands.
 \end{abstract}
 
 \begin{IEEEkeywords}

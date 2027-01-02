@@ -99,8 +99,8 @@ scripts/                可执行入口（run_latency_bench / run_broker / run_b
 tests/                  36 项断言
 results/e2_latency/     不可变 run 目录（git-ignored，本地保存）
 paper/                  SCI 全稿：main.tex + sections/*.tex + tables/*（tag sci-full-v1 冻结，勿动）
-paper/conf/             会议精简稿：main.tex + sections/*（7 节）+ tables/（table1 六格两联、table2）
-paper/figures/          共享图源 fig1..fig5（pdf+png）
+paper/conf/             会议精简稿：main.tex + sections/*（7 节）+ tables/table2（Table 1 放置矩阵）
+paper/figures/          共享图源 fig0_framework（会议稿 Fig.1）+ fig1..fig5（pdf+png，期刊风重绘）
 paper/word/            Word 版：IWACCE2027_agent_placement.docx（会议稿，7 页）、
                         IWACCE2027_agent_placement_full.docx（SCI 全稿）、spie_a4_shell.docx（空白模板壳）
 ```
@@ -137,11 +137,17 @@ paper/word/            Word 版：IWACCE2027_agent_placement.docx（会议稿，
 - **Word 全稿已生成**（`paper/word/IWACCE2027_agent_placement_full.docx`，SPIE A4 单栏）：546 个行内/行间公式
   为原生 Word 公式（OMML，经 omml2mathml.xsl 往返校验全通过），5 图、4 表；校样 13–14 页（单栏太长，不能投会议）。
 - **会议精简稿已生成（2027-01-02）**：原稿封存为 `paper/`（tag `sci-full-v1`，留给 SCI），
-  另建 `paper/conf/`（7 节、3.5k 词、2 图 2 表）→ `paper/word/IWACCE2027_agent_placement.docx`，
-  HTML 校样 **7 页**（末页留白约 5 行）。相对全稿删了图 2（时延 CDF/腿分解）、图 3（输出长度斜坡）、
+  另建 `paper/conf/`（7 节、约 3.7k 词、3 图 1 表）→ `paper/word/IWACCE2027_agent_placement.docx`，
+  HTML 校样 **7 页**（末页留白约 40 pt / 3 行）。相对全稿删了图 2（时延 CDF/腿分解）、图 3（输出长度斜坡）、
   图 5（因子对比）、表 3（因子块）、表 4（X4 分层审计）——相应数值全部留在正文；
-  表 1 改为 L1–L3 | L4–L6 两联；图 4 变图 2（放在 5.5 之后，为填页）；合规压成一段；
-  P1–P4 压成一段；摘要 209 词。构建/检查脚本多了一个可选的「源目录」参数（`conf`）。
+  合规压成一段；P1–P4 压成一段。构建/检查脚本多了一个可选的「源目录」参数（`conf`）。
+- **会议稿第二轮修订（2027-01-02 晚）**：标题的 *Criterion* 改 *Strategy*；摘要 200 词、无任何
+  公式/行内数学；引言中的环类表删除，新增 `fig0_framework` 两联框架图（a 环类阶梯 + b 四步流程，
+  六环名称与周期改写进正文）；所有图注压成纯图名，面板细节移入正文；图 1–5 统一重绘为期刊风
+  （Helvetica/Arial、细轴线、低饱和蓝/绿/赭配色、去装饰；旧配色与文字内容未变，数值均由
+  `make_artifacts.py` 从 results/ 读取）；参考文献 15 条（8 条 2025–2026 新文献，删 4 条旧综述/
+  提示词文献，刊名用 IEEE 缩写）；段后距 2.4 pt、文献 0 pt 仅对 `conf` 生效；`check_tex.py conf`
+  通过，`pytest` 36 passed。全稿 `paper/` 文本未动（图源共享，已重绘）。
 - 图表口径注意：图 3 标的是 1800 样本 pooled OLS（a=417, b=1.49, R²=0.691），9 点 run-level 拟合为
   a=399, b=1.41（正文作稳健性检查）；U 拟合 873+2.93N_out，底噪 1.75 s（旧口述 890/1.78 为不同加权）。
 - 冒烟已验证（数据入 /tmp，不进论文）：N1 中继 1 条连接 49 块、扣留 1 块；L2 加载 100 Hz 写 + 8 订阅 ≈500–900 通知/s；
